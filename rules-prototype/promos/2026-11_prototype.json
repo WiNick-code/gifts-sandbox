@@ -1,0 +1,57 @@
+{
+  "document": { "type": "promo_order", "number": "Приказ об акциях Прототип-1", "date": "2026-11-25" },
+  "terms": [
+    {
+      "id": "proto-dishes-10",
+      "title": "Посуда −10% всем",
+      "source": "promo",
+      "mechanic": "percent-off",
+      "effect": { "type": "percent_off", "percent": 10 },
+      "scope": { "categories": ["Посуда"] },
+      "audience": { "all": true },
+      "validFrom": "2026-11-25",
+      "validTo": "2027-03-31",
+      "minMargin": 5
+    },
+    {
+      "id": "proto-electronics-volume",
+      "title": "Электроника −15% от 100 шт.",
+      "source": "promo",
+      "mechanic": "volume-tier",
+      "effect": { "type": "percent_off", "percent": 15 },
+      "scope": { "categories": ["Электроника"] },
+      "audience": { "all": true },
+      "validFrom": "2026-11-25",
+      "validTo": "2027-03-31",
+      "minQty": 100,
+      "minMargin": 5,
+      "maxQtyPerOrder": 500,
+      "budget": 100000
+    },
+    {
+      "id": "proto-agency-gifts",
+      "title": "Агентствам: −7% на корпоративные подарки поверх договора",
+      "source": "promo",
+      "mechanic": "percent-off-contract",
+      "base": "contract",
+      "effect": { "type": "percent_off", "percent": 7 },
+      "scope": { "categories": ["Корпоративные подарки", "Вкусные подарки"] },
+      "audience": { "segments": ["agency"] },
+      "validFrom": "2026-11-25",
+      "validTo": "2027-06-30",
+      "minMargin": 3
+    },
+    {
+      "id": "proto-archive-winter",
+      "title": "Зимняя распродажа зонтов −12%",
+      "source": "promo",
+      "mechanic": "percent-off",
+      "effect": { "type": "percent_off", "percent": 12 },
+      "scope": { "categories": ["Зонты"] },
+      "audience": { "all": true },
+      "validFrom": "2026-10-01",
+      "validTo": "2026-11-15",
+      "minMargin": 5
+    }
+  ]
+}

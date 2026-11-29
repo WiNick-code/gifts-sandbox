@@ -5,6 +5,11 @@ const { Pool } = require('pg');
 const { createClient } = require('redis');
 const { Client } = require('@elastic/elasticsearch');
 
+// Движок коммерческих условий: цены корзины и запуск заказа считает он, а не фронт.
+// Node 22 исполняет engine/src (TypeScript) напрямую; источник каталога — seed/ и rules/
+// (см. backend/src/engine.js). Фронт получает только готовые PricedCart/OrderSnapshot.
+const engine = require('./engine.js');
+
 const app = express();
 app.use(cors());
 app.use(express.json());
@@ -215,6 +220,74 @@ app.get('/api/categories', cache, async (req, res) => {
 // Health check
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });
+});
+
+// ===== Коммерческие условия (движок) =====
+
+// Список клиентов для селектора «Я — клиент»: без понятия клиента корзине нечего расценивать.
+app.get('/api/customers', (req, res) => {
+  res.json([...engine.catalog.customers.values()]);
+});
+
+// Расчёт корзины: цены и объяснения — из движка, а не с фронта.
+// Вход: { customerId, lines: [{ sku | product_id, qty }], date? }
+// Выход: PricedCart — цена каждой строки, применённые условия, подсказки порогов,
+// бюджеты акций, предупреждения. SKU можно передавать и как P-001, и как числовой id БД.
+app.post('/api/cart/price', (req, res) => {
+  try {
+    const { customerId, lines, date } = req.body || {};
+    if (!customerId) return res.status(400).json({ error: 'Не задан customerId' });
+    if (!Array.isArray(lines) || !lines.length) {
+      return res.status(400).json({ error: 'Корзина пуста: передайте lines: [{ sku, qty }]' });
+    }
+    const cartLines = lines.map((l) => {
+      const sku = engine.skuById.get(String(l.sku ?? l.product_id)) ?? l.sku;
+      const qty = Math.max(1, Math.round(Number(l.qty) || 0));
+      return { sku, qty };
+    });
+    const priced = engine.priceCart(customerId, cartLines, date || new Date().toISOString().slice(0, 10));
+    // Каждой строке — числовой id товара прототипа, чтобы фронт нашёл товар по ссылке
+    const pricedWithIds = {
+      ...priced,
+      lines: priced.lines.map((l) => ({ ...l, product_id: engine.idBySku.get(l.sku) ?? null })),
+    };
+    res.json(pricedWithIds);
+  } catch (err) {
+    if (/не найден/.test(err.message)) return res.status(404).json({ error: err.message });
+    console.error('Cart price error:', err);
+    res.status(500).json({ error: 'Calculation error' });
+  }
+});
+
+// Запуск заказа: проверка условий оплаты (предоплата/отсрочка/лимит) и фиксация цен
+// в неизменяемом снимке. Тело: как у /api/cart/price + optional outstandingDebt.
+app.post('/api/order/launch', (req, res) => {
+  try {
+    const { customerId, lines, date, outstandingDebt } = req.body || {};
+    if (!customerId) return res.status(400).json({ error: 'Не задан customerId' });
+    if (!Array.isArray(lines) || !lines.length) {
+      return res.status(400).json({ error: 'Корзина пуста: передайте lines: [{ sku, qty }]' });
+    }
+    const cartLines = lines.map((l) => {
+      const sku = engine.skuById.get(String(l.sku ?? l.product_id)) ?? l.sku;
+      return { sku, qty: Math.max(1, Math.round(Number(l.qty) || 0)) };
+    });
+    const order = engine.launchOrder(customerId, cartLines, date || new Date().toISOString().slice(0, 10), { outstandingDebt });
+    res.status(order.status === 'blocked_credit_limit' ? 409 : 201).json(order);
+  } catch (err) {
+    if (/не найден/.test(err.message)) return res.status(404).json({ error: err.message });
+    console.error('Order launch error:', err);
+    res.status(500).json({ error: 'Order error' });
+  }
+});
+
+// Ручное вкл/выкл акции — общий слой состояния с админкой песочницы.
+app.get('/api/promos/disabled', (req, res) => res.json(engine.getDisabled()));
+app.post('/api/promos/:id/state', (req, res) => {
+  const { enabled } = req.body || {};
+  if (typeof enabled !== 'boolean') return res.status(400).json({ error: 'enabled должен быть boolean' });
+  engine.setPromoEnabled(req.params.id, enabled);
+  res.json({ id: req.params.id, enabled });
 });
 
 // API: Автодополнение поиска (ИСПРАВЛЕННАЯ ВЕРСИЯ)

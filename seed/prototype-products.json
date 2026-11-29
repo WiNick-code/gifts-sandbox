@@ -1,0 +1,522 @@
+[
+  {
+    "sku": "P-001",
+    "name": "Ежедневник кожаный",
+    "category": "Ежедневники",
+    "listPrice": 2500,
+    "cost": 1625,
+    "unit": "шт.",
+    "description": "Классический ежедневник",
+    "attributes": {
+      "Бренд": "Moleskine",
+      "Картинка": "/images/diary1.jpg"
+    }
+  },
+  {
+    "sku": "P-002",
+    "name": "Термокружка 500мл",
+    "category": "Посуда",
+    "listPrice": 1800,
+    "cost": 1170,
+    "unit": "шт.",
+    "description": "Вакуумная термокружка",
+    "attributes": {
+      "Бренд": "Stanley",
+      "Картинка": "/images/thermo1.jpg"
+    }
+  },
+  {
+    "sku": "P-003",
+    "name": "Флешка USB 64GB",
+    "category": "Электроника",
+    "listPrice": 1200,
+    "cost": 780,
+    "unit": "шт.",
+    "description": "Быстрая флешка USB 3.0",
+    "attributes": {
+      "Бренд": "SanDisk",
+      "Картинка": "/images/flash1.jpg"
+    }
+  },
+  {
+    "sku": "P-004",
+    "name": "Ручка шариковая",
+    "category": "Ручки",
+    "listPrice": 800,
+    "cost": 520,
+    "unit": "шт.",
+    "description": "Металлическая ручка",
+    "attributes": {
+      "Бренд": "Parker",
+      "Картинка": "/images/pen1.jpg"
+    }
+  },
+  {
+    "sku": "P-005",
+    "name": "Зонт автомат",
+    "category": "Зонты",
+    "listPrice": 1500,
+    "cost": 975,
+    "unit": "шт.",
+    "description": "Складной зонт",
+    "attributes": {
+      "Бренд": "Doppler",
+      "Картинка": "/images/umbrella1.jpg"
+    }
+  },
+  {
+    "sku": "P-006",
+    "name": "Рюкзак городской",
+    "category": "Сумки",
+    "listPrice": 3500,
+    "cost": 2275,
+    "unit": "шт.",
+    "description": "Рюкзак для ноутбука",
+    "attributes": {
+      "Бренд": "Samsonite",
+      "Картинка": "/images/backpack1.jpg"
+    }
+  },
+  {
+    "sku": "P-007",
+    "name": "Пауэрбанк 10000mAh",
+    "category": "Электроника",
+    "listPrice": 2200,
+    "cost": 1430,
+    "unit": "шт.",
+    "description": "Портативный аккумулятор",
+    "attributes": {
+      "Бренд": "Xiaomi",
+      "Картинка": "/images/powerbank1.jpg"
+    }
+  },
+  {
+    "sku": "P-008",
+    "name": "Набор для пикника",
+    "category": "Отдых",
+    "listPrice": 2800,
+    "cost": 1820,
+    "unit": "шт.",
+    "description": "Компактный набор посуды",
+    "attributes": {
+      "Бренд": "Naturehike",
+      "Картинка": "/images/picnic1.jpg"
+    }
+  },
+  {
+    "sku": "P-009",
+    "name": "Плед флисовый",
+    "category": "Дом",
+    "listPrice": 1900,
+    "cost": 1235,
+    "unit": "шт.",
+    "description": "Мягкий плед",
+    "attributes": {
+      "Бренд": "Togas",
+      "Картинка": "/images/blanket1.jpg"
+    }
+  },
+  {
+    "sku": "P-010",
+    "name": "Часы настенные",
+    "category": "Дом",
+    "listPrice": 4500,
+    "cost": 2925,
+    "unit": "шт.",
+    "description": "Дизайнерские часы",
+    "attributes": {
+      "Бренд": "Seiko",
+      "Картинка": "/images/clock1.jpg"
+    }
+  },
+  {
+    "sku": "P-011",
+    "name": "Кружка керамическая",
+    "category": "Посуда",
+    "listPrice": 350,
+    "cost": 228,
+    "unit": "шт.",
+    "description": "Кружка с логотипом",
+    "attributes": {
+      "Бренд": "Pasabahce",
+      "Картинка": "/images/mug1.jpg"
+    }
+  },
+  {
+    "sku": "P-012",
+    "name": "Блокнот А5",
+    "category": "Ежедневники",
+    "listPrice": 600,
+    "cost": 390,
+    "unit": "шт.",
+    "description": "Блокнот в твердой обложке",
+    "attributes": {
+      "Бренд": "Authors",
+      "Картинка": "/images/notebook1.jpg"
+    }
+  },
+  {
+    "sku": "P-013",
+    "name": "Мультитул",
+    "category": "Отдых",
+    "listPrice": 5500,
+    "cost": 3575,
+    "unit": "шт.",
+    "description": "Компактный мультитул",
+    "attributes": {
+      "Бренд": "Leatherman",
+      "Картинка": "/images/multitool1.jpg"
+    }
+  },
+  {
+    "sku": "P-014",
+    "name": "Термос 1л",
+    "category": "Посуда",
+    "listPrice": 2400,
+    "cost": 1560,
+    "unit": "шт.",
+    "description": "Термос с широким горлом",
+    "attributes": {
+      "Бренд": "Thermos",
+      "Картинка": "/images/thermos1.jpg"
+    }
+  },
+  {
+    "sku": "P-015",
+    "name": "Колонка Bluetooth",
+    "category": "Электроника",
+    "listPrice": 3800,
+    "cost": 2470,
+    "unit": "шт.",
+    "description": "Портативная колонка",
+    "attributes": {
+      "Бренд": "JBL",
+      "Картинка": "/images/speaker1.jpg"
+    }
+  },
+  {
+    "sku": "P-016",
+    "name": "Кошелек кожаный",
+    "category": "Личные аксессуары",
+    "listPrice": 2900,
+    "cost": 1885,
+    "unit": "шт.",
+    "description": "Мужской кошелек",
+    "attributes": {
+      "Бренд": "Brics",
+      "Картинка": "/images/wallet1.jpg"
+    }
+  },
+  {
+    "sku": "P-017",
+    "name": "Визитница",
+    "category": "Личные аксессуары",
+    "listPrice": 1200,
+    "cost": 780,
+    "unit": "шт.",
+    "description": "Металлическая визитница",
+    "attributes": {
+      "Бренд": "Parker",
+      "Картинка": "/images/cardholder1.jpg"
+    }
+  },
+  {
+    "sku": "P-018",
+    "name": "Спортивная бутылка",
+    "category": "Спорт",
+    "listPrice": 900,
+    "cost": 585,
+    "unit": "шт.",
+    "description": "Бутылка для воды",
+    "attributes": {
+      "Бренд": "Stanley",
+      "Картинка": "/images/bottle1.jpg"
+    }
+  },
+  {
+    "sku": "P-019",
+    "name": "Фонарик LED",
+    "category": "Отдых",
+    "listPrice": 2600,
+    "cost": 1690,
+    "unit": "шт.",
+    "description": "Мощный фонарик",
+    "attributes": {
+      "Бренд": "Fenix",
+      "Картинка": "/images/flashlight1.jpg"
+    }
+  },
+  {
+    "sku": "P-020",
+    "name": "Ланчбокс",
+    "category": "Посуда",
+    "listPrice": 1800,
+    "cost": 1170,
+    "unit": "шт.",
+    "description": "Контейнер для еды",
+    "attributes": {
+      "Бренд": "Monbento",
+      "Картинка": "/images/lunchbox1.jpg"
+    }
+  },
+  {
+    "sku": "P-021",
+    "name": "Зажигалка",
+    "category": "Личные аксессуары",
+    "listPrice": 2200,
+    "cost": 1430,
+    "unit": "шт.",
+    "description": "Бензиновая зажигалка",
+    "attributes": {
+      "Бренд": "Zippo",
+      "Картинка": "/images/lighter1.jpg"
+    }
+  },
+  {
+    "sku": "P-022",
+    "name": "Бокалы для вина",
+    "category": "Посуда",
+    "listPrice": 2400,
+    "cost": 1560,
+    "unit": "шт.",
+    "description": "Набор из 6 бокалов",
+    "attributes": {
+      "Бренд": "Pasabahce",
+      "Картинка": "/images/glasses1.jpg"
+    }
+  },
+  {
+    "sku": "P-023",
+    "name": "Свеча ароматическая",
+    "category": "Дом",
+    "listPrice": 1500,
+    "cost": 975,
+    "unit": "шт.",
+    "description": "Соевая свеча",
+    "attributes": {
+      "Бренд": "Yankee Candle",
+      "Картинка": "/images/candle1.jpg"
+    }
+  },
+  {
+    "sku": "P-024",
+    "name": "Полотенце банное",
+    "category": "Дом",
+    "listPrice": 1200,
+    "cost": 780,
+    "unit": "шт.",
+    "description": "Махровое полотенце",
+    "attributes": {
+      "Бренд": "Togas",
+      "Картинка": "/images/towel1.jpg"
+    }
+  },
+  {
+    "sku": "P-025",
+    "name": "Чемодан",
+    "category": "Сумки",
+    "listPrice": 8500,
+    "cost": 5525,
+    "unit": "шт.",
+    "description": "Чемодан на колесах",
+    "attributes": {
+      "Бренд": "Delsey",
+      "Картинка": "/images/suitcase1.jpg"
+    }
+  },
+  {
+    "sku": "P-026",
+    "name": "Кепка",
+    "category": "Одежда",
+    "listPrice": 500,
+    "cost": 325,
+    "unit": "шт.",
+    "description": "Бейсболка с вышивкой",
+    "attributes": {
+      "Бренд": "Sols",
+      "Картинка": "/images/cap1.jpg"
+    }
+  },
+  {
+    "sku": "P-027",
+    "name": "Футболка",
+    "category": "Одежда",
+    "listPrice": 800,
+    "cost": 520,
+    "unit": "шт.",
+    "description": "Хлопковая футболка",
+    "attributes": {
+      "Бренд": "James Harvest",
+      "Картинка": "/images/tshirt1.jpg"
+    }
+  },
+  {
+    "sku": "P-028",
+    "name": "Худи",
+    "category": "Одежда",
+    "listPrice": 1800,
+    "cost": 1170,
+    "unit": "шт.",
+    "description": "Теплое худи",
+    "attributes": {
+      "Бренд": "Sols",
+      "Картинка": "/images/hoodie1.jpg"
+    }
+  },
+  {
+    "sku": "P-029",
+    "name": "Кубок награды",
+    "category": "Награды",
+    "listPrice": 3500,
+    "cost": 2275,
+    "unit": "шт.",
+    "description": "Хрустальный кубок",
+    "attributes": {
+      "Бренд": "Trophy Store",
+      "Картинка": "/images/trophy1.jpg"
+    }
+  },
+  {
+    "sku": "P-030",
+    "name": "Медаль",
+    "category": "Награды",
+    "listPrice": 800,
+    "cost": 520,
+    "unit": "шт.",
+    "description": "Металлическая медаль",
+    "attributes": {
+      "Бренд": "Trophy Store",
+      "Картинка": "/images/medal1.jpg"
+    }
+  },
+  {
+    "sku": "P-031",
+    "name": "Бейдж",
+    "category": "Корпоративные подарки",
+    "listPrice": 300,
+    "cost": 195,
+    "unit": "шт.",
+    "description": "Металлический бейдж",
+    "attributes": {
+      "Бренд": "Colop",
+      "Картинка": "/images/badge1.jpg"
+    }
+  },
+  {
+    "sku": "P-032",
+    "name": "Брелок",
+    "category": "Корпоративные подарки",
+    "listPrice": 600,
+    "cost": 390,
+    "unit": "шт.",
+    "description": "Кожаный брелок",
+    "attributes": {
+      "Бренд": "Leatherman",
+      "Картинка": "/images/keychain1.jpg"
+    }
+  },
+  {
+    "sku": "P-033",
+    "name": "Антистресс",
+    "category": "Корпоративные подарки",
+    "listPrice": 250,
+    "cost": 163,
+    "unit": "шт.",
+    "description": "Мягкий антистресс",
+    "attributes": {
+      "Бренд": "Huzzle",
+      "Картинка": "/images/antistress1.jpg"
+    }
+  },
+  {
+    "sku": "P-034",
+    "name": "Набор для сыра",
+    "category": "Вкусные подарки",
+    "listPrice": 2800,
+    "cost": 1820,
+    "unit": "шт.",
+    "description": "Комплект ножей",
+    "attributes": {
+      "Бренд": "Vacu Vin",
+      "Картинка": "/images/cheese1.jpg"
+    }
+  },
+  {
+    "sku": "P-035",
+    "name": "Винный набор",
+    "category": "Вкусные подарки",
+    "listPrice": 1800,
+    "cost": 1170,
+    "unit": "шт.",
+    "description": "Штопор и пробка",
+    "attributes": {
+      "Бренд": "Vacu Vin",
+      "Картинка": "/images/wine1.jpg"
+    }
+  },
+  {
+    "sku": "P-036",
+    "name": "Чайный набор",
+    "category": "Вкусные подарки",
+    "listPrice": 1200,
+    "cost": 780,
+    "unit": "шт.",
+    "description": "Набор чая",
+    "attributes": {
+      "Бренд": "Richard",
+      "Картинка": "/images/tea1.jpg"
+    }
+  },
+  {
+    "sku": "P-037",
+    "name": "Кофейный набор",
+    "category": "Вкусные подарки",
+    "listPrice": 1500,
+    "cost": 975,
+    "unit": "шт.",
+    "description": "Набор кофе",
+    "attributes": {
+      "Бренд": "Lavazza",
+      "Картинка": "/images/coffee1.jpg"
+    }
+  },
+  {
+    "sku": "P-038",
+    "name": "Шоколад",
+    "category": "Вкусные подарки",
+    "listPrice": 900,
+    "cost": 585,
+    "unit": "шт.",
+    "description": "Подарочная коробка",
+    "attributes": {
+      "Бренд": "Lindt",
+      "Картинка": "/images/chocolate1.jpg"
+    }
+  },
+  {
+    "sku": "P-039",
+    "name": "Мед",
+    "category": "Вкусные подарки",
+    "listPrice": 1400,
+    "cost": 910,
+    "unit": "шт.",
+    "description": "Набор меда",
+    "attributes": {
+      "Бренд": "Bashkir honey",
+      "Картинка": "/images/honey1.jpg"
+    }
+  },
+  {
+    "sku": "P-040",
+    "name": "Варенье",
+    "category": "Вкусные подарки",
+    "listPrice": 1100,
+    "cost": 715,
+    "unit": "шт.",
+    "description": "Набор варенья",
+    "attributes": {
+      "Бренд": "Istok",
+      "Картинка": "/images/jam1.jpg"
+    }
+  }
+]

@@ -1,0 +1,14 @@
+{
+  "document": { "type": "contract", "number": "Договор №101 с «Альянс Трейд»", "date": "2026-09-01" },
+  "terms": [
+    {
+      "id": "c100-base-5",
+      "title": "Базовая скидка 5% на весь ассортимент",
+      "source": "contract",
+      "effect": { "type": "percent_off", "percent": 5 },
+      "scope": { "all": true },
+      "audience": { "customerIds": ["C-100"] },
+      "validFrom": "2026-09-01"
+    }
+  ]
+}

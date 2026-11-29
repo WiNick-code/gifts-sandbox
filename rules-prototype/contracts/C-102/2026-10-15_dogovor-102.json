@@ -1,0 +1,14 @@
+{
+  "document": { "type": "contract", "number": "Договор №102 с «Медиа Групп»", "date": "2026-10-15" },
+  "terms": [
+    {
+      "id": "c102-agency-8",
+      "title": "Скидка агентская 8% на весь ассортимент",
+      "source": "contract",
+      "effect": { "type": "percent_off", "percent": 8 },
+      "scope": { "all": true },
+      "audience": { "customerIds": ["C-102"] },
+      "validFrom": "2026-10-15"
+    }
+  ]
+}

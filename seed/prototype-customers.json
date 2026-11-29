@@ -1,0 +1,8 @@
+[
+  { "id": "C-100", "name": "ООО «Альянс Трейд» (вымышл.)", "segment": "reseller",
+    "payment": { "type": "prepay" } },
+  { "id": "C-101", "name": "ИП Соколова (вымышл.)", "segment": "corporate",
+    "payment": { "type": "deferral", "days": 14 } },
+  { "id": "C-102", "name": "АО «Медиа Групп» (вымышл.)", "segment": "agency",
+    "payment": { "type": "deferral_limit", "days": 30, "limit": 800000 } }
+]

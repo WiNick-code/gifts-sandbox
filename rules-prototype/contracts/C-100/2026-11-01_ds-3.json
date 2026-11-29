@@ -1,0 +1,14 @@
+{
+  "document": { "type": "addendum", "number": "ДС-3 к договору №101: посуда −7%", "date": "2026-11-01" },
+  "terms": [
+    {
+      "id": "c100-dishes-7",
+      "title": "Скидка 7% на посуду (точнее базовой)",
+      "source": "contract",
+      "effect": { "type": "percent_off", "percent": 7 },
+      "scope": { "categories": ["Посуда"] },
+      "audience": { "customerIds": ["C-100"] },
+      "validFrom": "2026-11-01"
+    }
+  ]
+}

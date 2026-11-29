@@ -2,11 +2,13 @@ import { useRouter } from 'next/router';
 import { useState, useEffect } from 'react';
 import Header from '../../components/Header';
 import { useCart } from '../../context/CartContext';
+import { useCustomer } from '../../context/CustomerContext';
 
 export default function ProductPage() {
   const router = useRouter();
   const { id } = router.query;
   const { addToCart } = useCart();
+  const { customerId } = useCustomer();
 
   const [product, setProduct] = useState(null);
   const [loadingProduct, setLoadingProduct] = useState(true);
@@ -18,6 +20,26 @@ export default function ProductPage() {
 
   const [calculation, setCalculation] = useState(null);
   const [isCalculating, setIsCalculating] = useState(false);
+
+  // Цена товара — из движка (POST /api/cart/price на одну строку): зависит от клиента,
+  // договора и акций, а не только от прайса. Нанесение — по-прежнему калькулятор.
+  const [priced, setPriced] = useState(null);
+
+  useEffect(() => {
+    if (!id || loadingProduct) return;
+    if (!customerId) { setPriced(null); return; }
+    fetch((process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001') + '/api/cart/price', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        customerId,
+        lines: [{ sku: id, qty: Math.max(1, parseInt(quantity) || 1) }],
+      }),
+    })
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error('HTTP ' + res.status))))
+      .then((data) => setPriced(data && data.lines && data.lines[0] ? data.lines[0] : null))
+      .catch(() => setPriced(null));
+  }, [id, loadingProduct, customerId, quantity]);
 
   useEffect(() => {
     if (!id) return;
@@ -79,7 +101,8 @@ export default function ProductPage() {
   const warnings = (calculation && calculation.layout_validation && calculation.layout_validation.warnings) || [];
 
   const qty = Math.max(1, parseInt(quantity) || 1);
-  const goodsTotal = Number(product.price) * qty;
+  // Товары — по движку: договор/акция применены на бэкенде. Нанесение — калькулятор.
+  const goodsTotal = priced ? Number(priced.total) : Number(product.price) * qty;
   const printTotal = calculation ? Number(calculation.total_price) : 0;
   const lineTotal = goodsTotal + printTotal;
 
@@ -122,6 +145,29 @@ export default function ProductPage() {
               {Number(product.price).toLocaleString('ru-RU')} ₽
             </div>
             <div className="mt-2 text-sm text-gray-500">Цена за 1 шт. без нанесения</div>
+            {priced && customerId && (
+              <div className="mt-3 text-sm">
+                {priced.unitPrice < priced.listPrice ? (
+                  <p className="text-green-700 font-medium">
+                    Ваша цена: {Number(priced.unitPrice).toLocaleString('ru-RU')} ₽/шт. — {priced.applied.title}
+                  </p>
+                ) : (
+                  <p className="text-gray-500">
+                    {customerId ? 'По вашим условиям цена без изменений.' : ''}
+                  </p>
+                )}
+                {priced.candidates
+                  .filter((c) => c.status === 'not_eligible')
+                  .map((c) => (
+                    <p key={c.termId} className="text-xs text-gray-500 mt-1">💡 {c.reason}</p>
+                  ))}
+              </div>
+            )}
+            {!customerId && (
+              <p className="mt-3 text-xs text-blue-700 bg-blue-50 border border-blue-200 rounded-lg px-3 py-2">
+                Выберите клиента в шапке — для некоторых клиентов действуют договорные цены и акции.
+              </p>
+            )}
           </div>
 
           <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
