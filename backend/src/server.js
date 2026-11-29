@@ -1,0 +1,261 @@
+require('dotenv').config();
+const express = require('express');
+const cors = require('cors');
+const { Pool } = require('pg');
+const { createClient } = require('redis');
+const { Client } = require('@elastic/elasticsearch');
+
+const app = express();
+app.use(cors());
+app.use(express.json());
+
+// PostgreSQL
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL
+});
+
+// Redis
+const redis = createClient({ url: process.env.REDIS_URL });
+redis.connect().catch(console.error);
+
+// Elasticsearch
+const esClient = new Client({ node: process.env.ELASTICSEARCH_URL });
+
+// Middleware для кеширования
+const cache = async (req, res, next) => {
+  const key = req.originalUrl;
+  try {
+    const cached = await redis.get(key);
+    if (cached) {
+      return res.json(JSON.parse(cached));
+    }
+    next();
+  } catch (err) {
+    next();
+  }
+};
+
+// API: Список товаров
+app.get('/api/products', cache, async (req, res) => {
+  try {
+    const { category, limit = 20, offset = 0 } = req.query;
+
+    let query = 'SELECT * FROM products';
+    const params = [];
+
+    if (category) {
+      query += ' WHERE category = $1';
+      params.push(category);
+    }
+
+    query += ' LIMIT $' + (params.length + 1) + ' OFFSET $' + (params.length + 2);
+    params.push(parseInt(limit), parseInt(offset));
+
+    const result = await pool.query(query, params);
+
+    // Кешируем на 5 минут
+    try {
+      await redis.setEx(req.originalUrl, 300, JSON.stringify(result.rows));
+    } catch (redisErr) {
+      console.log('Redis cache error:', redisErr.message);
+    }
+
+    res.json(result.rows);
+  } catch (err) {
+    console.error('Products error:', err);
+    res.status(500).json({ error: 'Database error' });
+  }
+});
+
+// API: Один товар
+app.get('/api/products/:id', cache, async (req, res) => {
+  try {
+    const result = await pool.query('SELECT * FROM products WHERE id = $1', [req.params.id]);
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'Product not found' });
+    }
+
+    try {
+      await redis.setEx(req.originalUrl, 300, JSON.stringify(result.rows[0]));
+    } catch (redisErr) {
+      console.log('Redis cache error:', redisErr.message);
+    }
+
+    res.json(result.rows[0]);
+  } catch (err) {
+    console.error('Product by id error:', err);
+    res.status(500).json({ error: 'Database error' });
+  }
+});
+
+// API: Поиск через Elasticsearch (с поддержкой подстрок)
+app.get('/api/search', async (req, res) => {
+  try {
+    const { q } = req.query;
+    
+    if (!q) {
+      return res.json({ results: [], total: 0 });
+    }
+    
+    const queryLower = q.toLowerCase();
+    
+    const result = await esClient.search({
+      index: 'products',
+      query: {
+        bool: {
+          should: [
+            // 1. Поиск по полным словам (с опечатками)
+            {
+              match: {
+                name: {
+                  query: q,
+                  fuzziness: 'AUTO',
+                  operator: 'or',
+                  boost: 3  // Повышаем вес этого критерия
+                }
+              }
+            },
+            // 2. Поиск по началу слова (префикс)
+            {
+              match_phrase_prefix: {
+                name: {
+                  query: q,
+                  max_expansions: 50,
+                  boost: 2
+                }
+              }
+            },
+            // 3. Поиск по подстроке в любом месте слова (wildcard)
+            // Работает только для запросов длиной 3+ символа
+            ...(queryLower.length >= 3 ? [{
+              wildcard: {
+                'name.keyword': {
+                  value: '*' + queryLower + '*',
+                  case_insensitive: true,
+                  boost: 1
+                }
+              }
+            }] : []),
+            // 4. Поиск по бренду
+            {
+              match: {
+                brand: {
+                  query: q,
+                  fuzziness: 'AUTO',
+                  boost: 2
+                }
+              }
+            },
+            // 5. Поиск по описанию
+            {
+              match: {
+                description: {
+                  query: q,
+                  fuzziness: 'AUTO'
+                }
+              }
+            }
+          ],
+          minimum_should_match: 1
+        }
+      },
+      highlight: {
+        fields: {
+          name: {},
+          description: {},
+          category: {},
+          brand: {}
+        },
+        pre_tags: ['<mark>'],
+        post_tags: ['</mark>']
+      }
+    });
+    
+    res.json({
+      results: result.hits.hits.map(hit => ({
+        id: hit._id,
+        name: hit._source.name,
+        description: hit._source.description,
+        category: hit._source.category,
+        brand: hit._source.brand,
+        price: hit._source.price,
+        highlight: hit.highlight || {}
+      })),
+      total: result.hits.total.value
+    });
+  } catch (err) {
+    console.error('Search error details:', err.message);
+    res.status(500).json({ error: 'Search error' });
+  }
+});
+
+// API: Категории
+app.get('/api/categories', cache, async (req, res) => {
+  try {
+    const result = await pool.query('SELECT DISTINCT category FROM products ORDER BY category');
+    
+    // Преобразуем в массив строк ДО кеширования
+    const categories = result.rows.map(row => row.category);
+    
+    // Кешируем уже преобразованный массив строк
+    try {
+      await redis.setEx(req.originalUrl, 3600, JSON.stringify(categories));
+    } catch (redisErr) {
+      console.log('Redis cache error:', redisErr.message);
+    }
+    
+    res.json(categories);
+  } catch (err) {
+    console.error('Categories error:', err);
+    res.status(500).json({ error: 'Database error' });
+  }
+});
+
+// Health check
+app.get('/api/health', (req, res) => {
+  res.json({ status: 'ok', timestamp: new Date().toISOString() });
+});
+
+// API: Автодополнение поиска (ИСПРАВЛЕННАЯ ВЕРСИЯ)
+app.get('/api/autocomplete', async (req, res) => {
+  try {
+    const { q } = req.query;
+    
+    if (!q || q.length < 2) {
+      return res.json([]);
+    }
+    
+    const result = await esClient.search({
+      index: 'products',
+      size: 5, // Возвращаем только 5 лучших подсказок
+      _source: ['name', 'category', 'brand'],
+      query: {
+        multi_match: {
+          query: q,
+          fields: ['name^3', 'brand^2', 'category'], // name имеет наибольший вес
+          type: 'best_fields', // Стандартный тип, который отлично работает для автодополнения
+          operator: 'or'
+          // Мы убрали type: 'phrase_prefix' и fuzziness, так как они конфликтуют
+        }
+      }
+    });
+    
+    const suggestions = result.hits.hits.map(hit => ({
+      id: hit._id,
+      name: hit._source.name,
+      category: hit._source.category,
+      brand: hit._source.brand
+    }));
+    
+    res.json(suggestions);
+  } catch (err) {
+    console.error('Autocomplete error details:', err.message);
+    res.status(500).json({ error: 'Autocomplete error' });
+  }
+});
+
+const PORT = process.env.PORT || 3001;
+app.listen(PORT, () => {
+  console.log('Backend running on port ' + PORT);
+});
