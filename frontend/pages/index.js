@@ -94,7 +94,7 @@ export default function Home() {
               )}
             </div>
 
-            <button type="submit" className="px-6 py-3 bg-primary text-white font-medium rounded-lg hover:bg-blue-600 transition-colors">
+            <button type="submit" className="px-6 py-3 bg-primary text-white font-medium rounded-lg hover:bg-[var(--palette-primary-hover)] transition-colors">
               Найти
             </button>
           </div>

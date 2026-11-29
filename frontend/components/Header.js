@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { useCart } from '../context/CartContext';
 import { useCustomer } from '../context/CustomerContext';
+import PaletteToggle from './PaletteToggle';
 
 export default function Header({ title, subtitle, backHref, backLabel = '← Назад' }) {
   const { totalPositions } = useCart();
@@ -34,6 +35,8 @@ export default function Header({ title, subtitle, backHref, backLabel = '← Н�
               ))}
             </select>
           </label>
+
+          <PaletteToggle />
 
           <Link href="/cart" className="relative p-2 text-gray-600 hover:text-primary transition-colors flex-shrink-0">
             <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">

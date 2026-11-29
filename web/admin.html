@@ -100,7 +100,7 @@ footer{color:var(--muted);font-size:14px}footer a{color:var(--contract)}
     <th>Документ</th>
     <th>Действия</th>
   </tr></thead><tbody id="rows"></tbody></table>
-  <div class="hint">Ручное отключение в песочнице хранится в этом браузере (localStorage) и сразу действует в витрине расчёта. В боевой системе состояние включённости живёт в БД — условия акции при этом тоже не меняются.</div>
+  <div class="hint" id="stateHint">Ручное отключение в песочнице хранится в этом браузере (localStorage) и сразу действует в витрине расчёта. В боевой системе состояние включённости живёт в БД — условия акции при этом тоже не меняются.</div>
 </div></main>
 
 <footer class="band" style="padding-top:0"><div class="wrap">
@@ -117,6 +117,14 @@ const customers = new Map(DATA.customers.map(c => [c.id, c]));
 // Только акции: условия договора — не акции, в управлении акциями их нет.
 const promos = DATA.terms.filter(t => t.source === 'promo');
 const OFF_KEY = 'gifts.promo-off';
+// Админка общается с бэкендом прототипа, если он поднят (docker-compose или локально):
+// тогда ручное вкл/выкл действует на все реальные корзины. Без бэкенда — localStorage,
+// как в песочнице (витрина читает тот же ключ).
+const API = location.protocol === 'https:' ? '' : (() => {
+  try { return localStorage.getItem('gifts.api') || 'http://localhost:3001'; }
+  catch { return 'http://localhost:3001'; }
+})();
+let backendUp = false;
 
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -131,9 +139,28 @@ const todayISO = () => iso(new Date());
 const plusMonths = (isoDate, m) => { const [y, mo, d] = isoDate.split('-').map(Number); const dt = new Date(y, mo - 1 + m, d); return iso(dt); };
 
 // Состояние ручного отключения — слой поверх условий, сами условия не трогаем.
-const loadOff = () => { try { return new Set(JSON.parse(localStorage.getItem(OFF_KEY) ?? '[]')); } catch { return new Set(); } };
-const saveOff = s => localStorage.setItem(OFF_KEY, JSON.stringify([...s]));
-let off = loadOff();
+// Приоритет: бэкенд прототипа (действует на все корзины) → localStorage (только витрина песочницы).
+const loadOff = async () => {
+  try {
+    const res = await fetch(API + '/api/promos/disabled');
+    if (res.ok) { backendUp = true; return new Set(await res.json()); }
+  } catch { /* бэкенд не поднят — работаем локально */ }
+  backendUp = false;
+  try { return new Set(JSON.parse(localStorage.getItem(OFF_KEY) ?? '[]')); } catch { return new Set(); }
+};
+const saveOff = async (s, changed) => {
+  localStorage.setItem(OFF_KEY, JSON.stringify([...s])); // витрина песочницы читает этот ключ
+  if (backendUp && changed) {
+    try {
+      await fetch(`${API}/api/promos/${encodeURIComponent(changed.id)}/state`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ enabled: changed.enabled }),
+      });
+    } catch { /* бэкенд отвалился — состояние уже локально */ }
+  }
+};
+let off = new Set(); // заполняется ниже, после асинхронной загрузки состояния
 
 const state = {
   from: todayISO(),
@@ -181,6 +208,9 @@ const PRESETS = [
 ];
 
 function render() {
+  $('stateHint').textContent = backendUp
+    ? 'Бэкенд прототипа доступен: ручное вкл/выкл сохраняется в его состоянии и действует на все корзины фронтенда. Условия акции при этом не меняются.'
+    : 'Бэкенд прототипа не поднят: состояние хранится в этом браузере (localStorage) и действует в витрине расчёта. В боевой системе оно живёт в БД — условия акции тоже не меняются.';
   $('from').value = state.from;
   $('to').value = state.to;
   $('sortBy').value = state.sortBy;
@@ -249,16 +279,22 @@ document.querySelectorAll('th[data-sort]').forEach(th =>
   }));
 
 // Ручное включение/отключение — меняется только слой состояния, не условия акции.
-document.addEventListener('click', e => {
+document.addEventListener('click', async e => {
   const b = e.target.closest('button[data-act]');
   if (!b) return;
   if (b.dataset.act === 'off') off.add(b.dataset.id);
   if (b.dataset.act === 'on') off.delete(b.dataset.id);
-  saveOff(off);
+  await saveOff(off, { id: b.dataset.id, enabled: b.dataset.act === 'on' });
   render();
 });
 
-render();
+// Состояние вкл/выкл приходит асинхронно (бэкенд → localStorage): сначала первый рендер
+// с пустым состоянием, затем — с реальным. inline-скрипт — не модуль, await на верхнем
+// уровне недопустим, поэтому обёртка.
+(async () => {
+  off = await loadOff();
+  render();
+})();
 }
 </script>
 </body>

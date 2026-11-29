@@ -273,7 +273,7 @@ export default function ProductPage() {
                   <button
                     disabled={!isValid}
                     onClick={handleAddToCart}
-                    className={'w-full py-3 px-4 rounded-lg font-medium text-white transition-colors ' + (isValid ? 'bg-primary hover:bg-blue-600' : 'bg-gray-300 cursor-not-allowed')}
+                    className={'w-full py-3 px-4 rounded-lg font-medium text-white transition-colors ' + (isValid ? 'bg-primary hover:bg-[var(--palette-primary-hover)]' : 'bg-gray-300 cursor-not-allowed')}
                   >
                     {isValid ? 'Добавить в корзину' : 'Исправьте макет для заказа'}
                   </button>

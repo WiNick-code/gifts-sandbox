@@ -107,7 +107,9 @@ export default function CartPage() {
                         {applied && applied.source !== 'list' && (
                           <div>
                             <span className={'inline-block px-2 py-0.5 rounded-full text-xs font-semibold ' +
-                              (applied.source === 'promo' ? 'bg-pink-100 text-pink-700' : 'bg-blue-100 text-blue-700')}>
+                              (applied.source === 'promo'
+                                ? 'bg-[var(--palette-badge-promo-bg)] text-[var(--palette-badge-promo-text)]'
+                                : 'bg-blue-100 text-blue-700')}>
                               {applied.source === 'promo' ? 'Акция' : 'Договор'}
                             </span>{' '}
                             {applied.title}
@@ -200,7 +202,7 @@ export default function CartPage() {
                   onClick={handleLaunch}
                   disabled={!customerId || !priced || isPricing}
                   className={'w-full py-3 font-medium rounded-lg text-white transition-colors ' +
-                    (customerId && priced && !isPricing ? 'bg-primary hover:bg-blue-600' : 'bg-gray-300 cursor-not-allowed')}
+                    (customerId && priced && !isPricing ? 'bg-primary hover:bg-[var(--palette-primary-hover)]' : 'bg-gray-300 cursor-not-allowed')}
                 >
                   Запустить заказ
                 </button>

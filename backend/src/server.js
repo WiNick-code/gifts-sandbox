@@ -6,18 +6,21 @@ const { createClient } = require('redis');
 const { Client } = require('@elastic/elasticsearch');
 
 // Движок коммерческих условий: цены корзины и запуск заказа считает он, а не фронт.
-// Node 22 исполняет engine/src (TypeScript) напрямую; источник каталога — seed/ и rules/
-// (см. backend/src/engine.js). Фронт получает только готовые PricedCart/OrderSnapshot.
-const engine = require('./engine.js');
-
-const app = express();
-app.use(cors());
-app.use(express.json());
+// Node 22 исполняет engine/src (TypeScript) напрямую. Каталог — из PostgreSQL прототипа
+// (товары с sku и себестоимостью, клиенты), без БД — фолбэк на JSON с теми же данными.
+// Слой вкл/выкл акций — таблица promo_state (фолбэк — файл backend/promo-state.json).
+const { makeEngine } = require('./engine.js');
 
 // PostgreSQL
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL
 });
+
+const engine = makeEngine(pool);
+
+const app = express();
+app.use(cors());
+app.use(express.json());
 
 // Redis
 const redis = createClient({ url: process.env.REDIS_URL });
@@ -225,15 +228,15 @@ app.get('/api/health', (req, res) => {
 // ===== Коммерческие условия (движок) =====
 
 // Список клиентов для селектора «Я — клиент»: без понятия клиента корзине нечего расценивать.
-app.get('/api/customers', (req, res) => {
-  res.json([...engine.catalog.customers.values()]);
+app.get('/api/customers', async (req, res) => {
+  res.json([...engine.catalog.customers.values()].map(({ payment, ...c }) => ({ ...c, payment })));
 });
 
 // Расчёт корзины: цены и объяснения — из движка, а не с фронта.
 // Вход: { customerId, lines: [{ sku | product_id, qty }], date? }
 // Выход: PricedCart — цена каждой строки, применённые условия, подсказки порогов,
 // бюджеты акций, предупреждения. SKU можно передавать и как P-001, и как числовой id БД.
-app.post('/api/cart/price', (req, res) => {
+app.post('/api/cart/price', async (req, res) => {
   try {
     const { customerId, lines, date } = req.body || {};
     if (!customerId) return res.status(400).json({ error: 'Не задан customerId' });
@@ -245,7 +248,7 @@ app.post('/api/cart/price', (req, res) => {
       const qty = Math.max(1, Math.round(Number(l.qty) || 0));
       return { sku, qty };
     });
-    const priced = engine.priceCart(customerId, cartLines, date || new Date().toISOString().slice(0, 10));
+    const priced = await engine.priceCart(customerId, cartLines, date || new Date().toISOString().slice(0, 10));
     // Каждой строке — числовой id товара прототипа, чтобы фронт нашёл товар по ссылке
     const pricedWithIds = {
       ...priced,
@@ -261,7 +264,7 @@ app.post('/api/cart/price', (req, res) => {
 
 // Запуск заказа: проверка условий оплаты (предоплата/отсрочка/лимит) и фиксация цен
 // в неизменяемом снимке. Тело: как у /api/cart/price + optional outstandingDebt.
-app.post('/api/order/launch', (req, res) => {
+app.post('/api/order/launch', async (req, res) => {
   try {
     const { customerId, lines, date, outstandingDebt } = req.body || {};
     if (!customerId) return res.status(400).json({ error: 'Не задан customerId' });
@@ -272,7 +275,7 @@ app.post('/api/order/launch', (req, res) => {
       const sku = engine.skuById.get(String(l.sku ?? l.product_id)) ?? l.sku;
       return { sku, qty: Math.max(1, Math.round(Number(l.qty) || 0)) };
     });
-    const order = engine.launchOrder(customerId, cartLines, date || new Date().toISOString().slice(0, 10), { outstandingDebt });
+    const order = await engine.launchOrder(customerId, cartLines, date || new Date().toISOString().slice(0, 10), { outstandingDebt });
     res.status(order.status === 'blocked_credit_limit' ? 409 : 201).json(order);
   } catch (err) {
     if (/не найден/.test(err.message)) return res.status(404).json({ error: err.message });
@@ -282,11 +285,11 @@ app.post('/api/order/launch', (req, res) => {
 });
 
 // Ручное вкл/выкл акции — общий слой состояния с админкой песочницы.
-app.get('/api/promos/disabled', (req, res) => res.json(engine.getDisabled()));
-app.post('/api/promos/:id/state', (req, res) => {
+app.get('/api/promos/disabled', async (req, res) => res.json(await engine.getDisabled()));
+app.post('/api/promos/:id/state', async (req, res) => {
   const { enabled } = req.body || {};
   if (typeof enabled !== 'boolean') return res.status(400).json({ error: 'enabled должен быть boolean' });
-  engine.setPromoEnabled(req.params.id, enabled);
+  await engine.setPromoEnabled(req.params.id, enabled);
   res.json({ id: req.params.id, enabled });
 });
 
@@ -329,6 +332,13 @@ app.get('/api/autocomplete', async (req, res) => {
 });
 
 const PORT = process.env.PORT || 3001;
-app.listen(PORT, () => {
+app.listen(PORT, async () => {
   console.log('Backend running on port ' + PORT);
+  // Каталог из БД грузим после поднятия порта: без БД движок уже готов (фолбэк на JSON).
+  try {
+    await engine.loadFromDb();
+    console.log('Каталог движка: источник — ' + engine.source);
+  } catch (e) {
+    console.log('Каталог движка: БД недоступна (' + e.message + '), работаем на JSON-фолбэке');
+  }
 });
