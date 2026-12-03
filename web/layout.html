@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Проверка макета нанесения — песочница</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="theme.css">
+<style>
+/* VOICE: техническая приёмка макета — спокойный контроль, несоответствия по пунктам.
+   IDEA: «стол приёмки»: слева — выбор технологии и файл, справа — протокол проверки:
+   несоответствия красным, оценки жёлтым, пункты технолога серым. */
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Red Hat Display",system-ui,sans-serif;font-weight:700;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:clamp(28px,4vw,42px)}
+.band{padding:clamp(24px,4vw,48px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{background:var(--band);color:#fff}
+header p{color:#c5cfe8;max-width:70ch;margin:10px 0 22px}
+button{font:inherit;font-weight:600;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:8px 14px;cursor:pointer}
+button:hover{border-color:var(--contract)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.chip{color:#fff;border-color:color-mix(in srgb,#fff 25%,transparent);background:transparent;font-weight:500}
+.cols{display:grid;gap:24px;grid-template-columns:minmax(320px,5fr) minmax(340px,7fr);align-items:start}
+@media(max-width:860px){.cols{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px 22px}
+.card h2{font-size:20px;margin-bottom:12px}
+.f{display:grid;gap:6px;font-size:13px;color:var(--muted);margin-bottom:14px}
+.f select{font:inherit;font-size:16px;min-height:48px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 10px}
+.drop{border:2px dashed var(--line);border-radius:14px;padding:26px 18px;text-align:center;color:var(--muted);cursor:pointer;transition:border-color .15s,background .15s}
+.drop:hover,.drop.over{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 6%,transparent)}
+.drop b{color:var(--ink);font-weight:600}
+.drop input{display:none}
+.spec{font-size:14px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px;display:flex;flex-wrap:wrap;gap:6px}
+.spec span{background:var(--track);border-radius:999px;padding:3px 10px;white-space:nowrap}
+.verdict{border-radius:12px;padding:14px 16px;margin-bottom:14px;font-weight:600}
+.v-ok{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok);border:1px solid color-mix(in srgb,var(--ok) 30%,transparent)}
+.v-bad{background:color-mix(in srgb,var(--off) 12%,transparent);color:var(--off);border:1px solid color-mix(in srgb,var(--off) 30%,transparent)}
+.v-skip{background:var(--track);color:var(--muted)}
+.issues{display:grid;gap:8px}
+.issue{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px}
+.issue .mark{flex-shrink:0;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;margin-top:1px}
+.i-error{border-color:color-mix(in srgb,var(--off) 35%,transparent)}
+.i-error .mark{background:color-mix(in srgb,var(--off) 16%,transparent);color:var(--off)}
+.i-warning{border-color:color-mix(in srgb,#e2b203 40%,transparent)}
+.i-warning .mark{background:color-mix(in srgb,#e2b203 18%,transparent);color:#8a6d00}
+.i-manual{opacity:.85}
+.i-manual .mark{background:var(--track);color:var(--muted)}
+.issue .msg{flex:1}
+.issue .req{color:var(--muted);font-size:13px}
+.issue .det{margin-left:auto;color:var(--muted);font-size:12px;white-space:nowrap}
+.summary{display:flex;gap:8px 16px;flex-wrap:wrap;font-size:14px;color:var(--muted);margin-bottom:12px}
+.summary b{font-weight:600}
+.empty{color:var(--muted);text-align:center;padding:24px 0}
+.muted{color:var(--muted);font-size:14px}
+footer{color:var(--muted);font-size:14px}footer a{color:var(--contract)}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <h1>Проверка макета нанесения</h1>
+  <p>Загрузите PDF — страница разберёт файл прямо в браузере и сверит его с техническими
+     требованиями gifts.ru по выбранному типу нанесения: шрифты в кривых, цветовая модель,
+     разрешение растра, толщины линий, эффекты. Несоответствия — по пунктам, с требованием
+     и фактом. Это же ядро проверяет макеты в корзине и личном кабинете прототипа.</p>
+  <div class="ctrl" style="display:flex;gap:12px;flex-wrap:wrap">
+    <button class="chip" data-palette-toggle aria-label="Палитра">◍ Пурпурная</button>
+    <button onclick="location.href='index.html'">Витрина расчёта</button>
+    <button onclick="location.href='admin.html'">← К акциям</button>
+  </div>
+</div></header>
+
+<main class="band"><div class="wrap">
+  <div class="cols">
+
+    <div class="card">
+      <h2>Макет и технология</h2>
+      <label class="f">Тип нанесения
+        <select id="tech"></select>
+      </label>
+      <label class="drop" id="drop">
+        <b>Выберите PDF-файл</b> или перетащите его сюда
+        <div class="muted" style="margin-top:4px">до 25 МБ · проверка локально, файл никуда не отправляется</div>
+        <input id="file" type="file" accept="application/pdf,.pdf">
+      </label>
+      <div class="spec" id="spec"></div>
+      <p class="muted" style="margin-top:14px">
+        Плотность растра, сумма красок и охранное поле — оценки по содержимому файла (помечены).
+        Выворотка, пересечения элементов и вылеты за линию реза без рендеринга не проверяются —
+        эти пункты смотрит технолог.
+      </p>
+    </div>
+
+    <div class="card">
+      <h2>Протокол проверки</h2>
+      <div id="report" class="empty">Загрузите макет — здесь появится результат по пунктам требований.</div>
+    </div>
+
+  </div>
+</div></main>
+
+<footer class="band" style="padding-top:0"><div class="wrap">
+  Данные вымышленные. <a href="index.html">Витрина расчёта</a> · <a href="admin.html">Управление акциями</a> · <a href="https://gifts.ru/nanesenie-logotipa/specifications">Техтребования gifts.ru</a> · <a href="https://github.com/WiNick-code/gifts-sandbox">github.com/WiNick-code/gifts-sandbox</a>
+</div></footer>
+
+<script>/*__ENGINE__*/</script>
+<script>/*__PALETTE__*/</script>
+<script>
+{
+const DATA = /*__DATA__*/null;
+const specs = DATA.specs; // { common, technologies }
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+
+// Распаковка FlateDecode в браузере: DecompressionStream (zlib-формат).
+async function browserInflate(data) {
+  const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate'));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
+// ---- селектор технологий по группам ----
+const groups = new Map();
+for (const t of specs.technologies) {
+  if (!groups.has(t.group)) groups.set(t.group, []);
+  groups.get(t.group).push(t);
+}
+$('tech').innerHTML = [...groups.entries()].map(([g, list]) =>
+  `<optgroup label="${esc(g)}">` +
+  list.map(t => `<option value="${esc(t.id)}">${esc(t.name)} (${esc(t.codes)})</option>`).join('') +
+  `</optgroup>`).join('');
+
+const MODELS = {
+  'pantone-c': 'Pantone C', cmyk: 'CMYK', 'cmyk-white': 'CMYK + White',
+  catalog: 'каталог', none: 'цвет — от материала',
+};
+
+// Компактная сводка требований выбранной технологии.
+function renderSpec() {
+  const t = specs.technologies.find(x => x.id === $('tech').value);
+  if (!t) { $('spec').innerHTML = ''; return; }
+  const r = t.requirements;
+  const chips = [];
+  const mm = (x) => x == null ? null : `от ${x} мм`;
+  if (r.minLineMm != null) chips.push(`позитивы ${mm(r.minLineMm)}`);
+  if (r.minKnockoutMm != null) chips.push(`выворотка ${mm(r.minKnockoutMm)}`);
+  if (r.minElementMm != null) chips.push(`элементы ${mm(r.minElementMm)}`);
+  if (r.minLetterHeightMm != null) chips.push(`буквы ${mm(r.minLetterHeightMm)}`);
+  if ((r.minRasterDpi ?? specs.common.minRasterDpi) != null) chips.push(`растр от ${r.minRasterDpi ?? specs.common.minRasterDpi} dpi`);
+  if (r.minRasterDensityPct != null) chips.push(`плотность от ${r.minRasterDensityPct}%`);
+  if (r.maxInkSumPct != null) chips.push(`сумма красок ≤ ${r.maxInkSumPct}%`);
+  if (r.maxSpotColors != null) chips.push(`цветов: ${r.maxSpotColors}`);
+  if (r.colorModels?.length) chips.push(r.colorModels.map(m => MODELS[m] ?? m).join(' / '));
+  if (r.guardFieldMm != null) chips.push(`поле ${r.guardFieldMm} мм`);
+  chips.push('PDF, шрифты в кривых');
+  $('spec').innerHTML = chips.map(c => `<span>${esc(c)}</span>`).join('');
+}
+
+// ---- протокол проверки ----
+const SEV = { error: '✗', warning: '≈', manual: '○' };
+
+function renderReport(result, fileName) {
+  const box = $('report');
+  if (!result) {
+    box.className = 'empty';
+    box.innerHTML = 'Загрузите макет — здесь появится результат по пунктам требований.';
+    return;
+  }
+  const { ok, issues } = result;
+  const errors = issues.filter(i => i.severity === 'error');
+  const warnings = issues.filter(i => i.severity === 'warning');
+  const manual = issues.filter(i => i.severity === 'manual');
+  const t = specs.technologies.find(x => x.id === $('tech').value);
+
+  const head = `<div class="verdict ${ok ? 'v-ok' : 'v-bad'}">${ok
+    ? '✓ Макет соответствует требованиям «' + esc(t.name) + '»'
+    : '✗ Несоответствия техническим требованиям «' + esc(t.name) + '»'}</div>
+    <div class="summary"><span>Файл: <b>${esc(fileName)}</b></span>
+    <span>Несоответствий: <b style="color:var(--off)">${errors.length}</b></span>
+    <span>Оценок: <b style="color:#8a6d00">${warnings.length}</b></span>
+    <span>Проверит технолог: <b>${manual.length}</b></span></div>`;
+
+  const row = i => `<div class="issue i-${i.severity}">
+    <span class="mark">${SEV[i.severity]}</span>
+    <span class="msg">${esc(i.message)}
+      ${i.expected ? `<span class="req">(требование: ${esc(i.expected)}${i.actual ? `, в макете: ${esc(i.actual)}` : ''})</span>` : ''}
+    </span>
+    <span class="det">${i.severity === 'error' ? 'несоответствие' : i.severity === 'warning' ? 'оценка' : 'технолог'}</span>
+  </div>`;
+
+  box.className = '';
+  box.innerHTML = head + (issues.length
+    ? `<div class="issues">${errors.concat(warnings, manual).map(row).join('')}</div>`
+    : '<div class="empty">Замечаний нет.</div>');
+}
+
+// ---- загрузка файла ----
+let busy = false;
+async function checkFile(file) {
+  if (!file || busy) return;
+  if (file.size > 25 * 1024 * 1024) { alert('Файл больше 25 МБ'); return; }
+  busy = true;
+  $('report').className = 'empty';
+  $('report').innerHTML = 'Разбираем PDF…';
+  try {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const header = String.fromCharCode(...bytes.subarray(0, Math.min(1024, bytes.length)));
+    if (!header.includes('%PDF-')) throw new Error('Файл не похож на PDF: нет заголовка %PDF');
+    const facts = await analyzePdf(bytes, browserInflate);
+    const t = specs.technologies.find(x => x.id === $('tech').value);
+    renderReport(checkLayout(facts, t, specs.common), file.name);
+  } catch (e) {
+    renderReport({ ok: false, issues: [{ id: 'pdf-unreadable', severity: 'error', message: 'Файл не удалось прочитать: ' + e.message }] }, file.name);
+  } finally {
+    busy = false;
+  }
+}
+
+$('file').addEventListener('change', e => checkFile(e.target.files[0]));
+$('drop').addEventListener('dragover', e => { e.preventDefault(); $('drop').classList.add('over'); });
+$('drop').addEventListener('dragleave', () => $('drop').classList.remove('over'));
+$('drop').addEventListener('drop', e => {
+  e.preventDefault();
+  $('drop').classList.remove('over');
+  checkFile(e.dataTransfer.files[0]);
+});
+$('tech').addEventListener('change', renderSpec);
+renderSpec();
+}
+</script>
+</body>
+</html>

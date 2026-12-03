@@ -1,5 +1,5 @@
 // Сборка демо-страниц: ядро движка + данные встраиваются в каждый самодостаточный HTML.
-// node scripts/build-web.ts  →  dist/index.html, dist/admin.html (+ статические страницы)
+// node scripts/build-web.ts  →  dist/index.html, dist/admin.html, dist/layout.html (+ статические)
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
 import { fileURLToPath } from 'node:url';
@@ -35,20 +35,45 @@ export function bundleData(): string {
   return JSON.stringify(data).replace(/</g, '\\u003c');
 }
 
+// Модуль проверки макетов (layout/) — как ядро движка, самодостаточным куском:
+// парсер PDF, анализ фактов и сопоставление с ТТ. types.ts — только типы, его не нужно.
+const LAYOUT_MODULES = ['pdf', 'analyze', 'check'];
+
+export function bundleLayout(): string {
+  return LAYOUT_MODULES.map((m) => {
+    const src = readFileSync(join(root, 'layout/src', `${m}.ts`), 'utf8');
+    const js = stripTypeScriptTypes(src, { mode: 'strip' })
+      .replace(/^import[\s\S]*?from\s+['"][^'"]+['"];?/gm, '')
+      .replace(/^export (?=(async )?function|const|let|class)/gm, '');
+    if (/^\s*(import|export)\s/m.test(js)) throw new Error(`Не удалось развернуть модуль layout/${m}.ts`);
+    return `// ---- layout/${m}.ts ----\n${js.trim()}\n`;
+  }).join('\n');
+}
+
+// Справочник техтребований для страницы проверки макетов: общий блок + все технологии.
+export function bundleLayoutSpecs(): string {
+  const specs = JSON.parse(readFileSync(join(root, 'seed/layout-specs.json'), 'utf8'));
+  const data = { specs };
+  return JSON.stringify(data).replace(/</g, '\\u003c');
+}
+
 // Страница с движком: витрина, админка акций, пресеты механик и настройка акции
 // собираются одинаково: общий движок + данные + палитра + переключатель палитры.
+// Страница проверки макетов — тот же рецепт, но с ядром layout/ и каталогом ТТ.
 export function buildPage(template = 'index.html'): string {
   const tpl = readFileSync(join(root, 'web', template), 'utf8');
   if (!tpl.includes('/*__ENGINE__*/') || !tpl.includes('/*__DATA__*/null')) throw new Error(`В шаблоне ${template} нет меток сборки`);
+  const layoutPage = template === 'layout.html';
   const theme = readFileSync(join(root, 'web/theme.css'), 'utf8');
   const palette = readFileSync(join(root, 'web/palette.js'), 'utf8');
   const html = tpl
     // CSS-палитра: отдельный файл при сборке становится инлайном (страницы остаются самодостаточными)
     .replace('<link rel="stylesheet" href="theme.css">', `<style>${theme}</style>`)
-    .replace('/*__ENGINE__*/', () => bundleEngine())
-    .replace('/*__DATA__*/null', () => bundleData())
+    .replace('/*__ENGINE__*/', () => (layoutPage ? bundleLayout() : bundleEngine()))
+    .replace('/*__DATA__*/null', () => (layoutPage ? bundleLayoutSpecs() : bundleData()))
     .replace('/*__PALETTE__*/', () => palette)
-    // В браузере нет загрузчика с диска — индекс условий строится на встроенных данных.
+    // В браузере нет загрузчика с диска — индекс условий строится на встроенных данных
+    // (для страницы макетов замена просто не находит строку и ничего не меняет).
     .replace('terms: DATA.terms', 'terms: DATA.terms, index: buildTermIndex(DATA.terms)');
   checkInlineScripts(html, template);
   return html;
@@ -75,6 +100,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     ['admin.html', 'admin.html'], // админка акций
     ['presets.html', 'presets.html'], // пресеты механик
     ['promo-edit.html', 'promo-edit.html'], // настройка акции
+    ['layout.html', 'layout.html'], // проверка макета нанесения
   ]) {
     const html = buildPage(template);
     writeFileSync(join(root, 'dist', name), html);

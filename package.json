@@ -8,7 +8,7 @@
     "node": ">=22.18"
   },
   "scripts": {
-    "test": "node --test \"engine/test/**/*.test.ts\"",
+    "test": "node --test \"engine/test/**/*.test.ts\" \"layout/test/**/*.test.ts\"",
     "typecheck": "tsc --noEmit",
     "validate": "node scripts/validate.ts",
     "price": "node scripts/price.ts",

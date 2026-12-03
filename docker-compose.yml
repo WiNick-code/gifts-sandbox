@@ -46,6 +46,9 @@ services:
       REDIS_URL: redis://redis:6379
       ELASTICSEARCH_URL: http://elasticsearch:9200
       NODE_ENV: development
+      # Бэкенду нужен весь репозиторий: движок (engine/), модуль проверки макетов (layout/),
+      # правила (rules-prototype/) и справочники (seed/) — монтируем корень в /repo.
+      GIFTS_ROOT: /repo
     ports:
       - "3001:3001"
     depends_on:
@@ -57,6 +60,7 @@ services:
         condition: service_healthy
     volumes:
       - ./backend:/app
+      - ./:/repo
       - /app/node_modules
 
   frontend:

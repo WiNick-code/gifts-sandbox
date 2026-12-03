@@ -18,7 +18,7 @@ const { makeEngine, catalogFromDb } = require('../../backend/src/engine.js');
 const engine = makeEngine(null);
 await engine.loadFromDb();
 
-const price = (customer, sku, qty, date) =>
+const price = (customer: string, sku: string, qty: number, date: string) =>
   engine.priceCart(customer, [{ sku, qty }], date);
 
 test('каталог прототипа: 40 товаров, sku P-001..P-040, себестоимость на месте', async () => {
@@ -57,7 +57,7 @@ test('договор против акции: у C-100 на посуде акц�
 test('порог количества: электроника −15% от 100 шт.', async () => {
   const few = await price('C-101', 'P-003', 50, '2026-12-01'); // флешка 1200
   assert.equal(few.lines[0].unitPrice, 1200);
-  assert.ok(few.lines[0].candidates.some((c) => c.termId === 'proto-electronics-volume' && c.status === 'not_eligible'));
+  assert.ok(few.lines[0].candidates.some((c: { termId: string; status: string }) => c.termId === 'proto-electronics-volume' && c.status === 'not_eligible'));
   const many = await price('C-101', 'P-003', 100, '2026-12-01');
   assert.equal(many.lines[0].unitPrice, 1020); // −15%
 });
@@ -85,7 +85,7 @@ test('ручное отключение акции действует на ра�
   await engine.setPromoEnabled('proto-dishes-10', false);
   const priced = await price('C-101', 'P-011', 100, '2026-12-01');
   assert.equal(priced.lines[0].unitPrice, 350); // акция выключена — прайс
-  const rejected = priced.lines[0].candidates.find((c) => c.termId === 'proto-dishes-10');
+  const rejected = priced.lines[0].candidates.find((c: { termId: string }) => c.termId === 'proto-dishes-10');
   assert.ok(rejected.reason.includes('отключена администратором'));
   assert.ok((await engine.getDisabled()).includes('proto-dishes-10'), 'состояние читается');
 

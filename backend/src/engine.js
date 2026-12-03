@@ -15,11 +15,13 @@
 const path = require('path');
 const fs = require('fs');
 
-const root = path.resolve(__dirname, '../..');
+// GIFTS_ROOT — корень репозитория: локально два уровня вверх, в Docker репозиторий
+// смонтирован отдельно от /app (docker-compose), и путь задаётся переменной окружения.
+const root = process.env.GIFTS_ROOT || path.resolve(__dirname, '../..');
 const statePath = path.join(root, 'backend', 'promo-state.json');
 
-const { priceCart, launchOrder, validateCatalog, promoPhase, mechanicStatus } = require('../../engine/src/index.ts');
-const { buildTermIndex } = require('../../engine/src/terms.ts');
+const { priceCart, launchOrder, validateCatalog, promoPhase, mechanicStatus } = require(path.join(root, 'engine/src/index.ts'));
+const { buildTermIndex } = require(path.join(root, 'engine/src/terms.ts'));
 
 // Правила читаются из файлов всегда: валидация при старте, история в git.
 function loadTerms() {

@@ -4,6 +4,13 @@ import Header from '../../components/Header';
 import { useCart } from '../../context/CartContext';
 import { useCustomer } from '../../context/CustomerContext';
 
+const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+const CALC = process.env.NEXT_PUBLIC_CALCULATOR_URL || 'http://localhost:8000';
+
+// Карточка товара: метод нанесения, тираж, цвета — и цены.
+// Проверка макета по техтребованиям происходит не здесь: клиент прикладывает PDF
+// в корзине (или берёт из кабинета), и модуль layout/ на бэкенде сверяет его
+// с ТТ выбранной технологии. Здесь макет не нужен.
 export default function ProductPage() {
   const router = useRouter();
   const { id } = router.query;
@@ -16,7 +23,6 @@ export default function ProductPage() {
   const [printMethod, setPrintMethod] = useState('silk');
   const [quantity, setQuantity] = useState(50);
   const [colors, setColors] = useState(1);
-  const [mockupType, setMockupType] = useState('good_pdf');
 
   const [calculation, setCalculation] = useState(null);
   const [isCalculating, setIsCalculating] = useState(false);
@@ -28,7 +34,7 @@ export default function ProductPage() {
   useEffect(() => {
     if (!id || loadingProduct) return;
     if (!customerId) { setPriced(null); return; }
-    fetch((process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001') + '/api/cart/price', {
+    fetch(API + '/api/cart/price', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -43,7 +49,7 @@ export default function ProductPage() {
 
   useEffect(() => {
     if (!id) return;
-    fetch(process.env.NEXT_PUBLIC_API_URL + '/api/products/' + id)
+    fetch(API + '/api/products/' + id)
       .then(res => res.json())
       .then(data => {
         setProduct(data);
@@ -56,20 +62,15 @@ export default function ProductPage() {
     if (!id || loadingProduct) return;
 
     const qty = Math.max(1, parseInt(quantity) || 1);
-    const layoutData = mockupType === 'good_pdf'
-      ? { file_format: 'pdf', dpi: 300, has_transparency: false, has_gradients: false, min_line_thickness_mm: 0.5, min_letter_height_mm: 3.0 }
-      : { file_format: 'jpg', dpi: 150, has_transparency: true, has_gradients: true, min_line_thickness_mm: 0.2, min_letter_height_mm: 2.0 };
-
     const requestBody = {
       product_id: parseInt(id),
       print_method: printMethod,
       quantity: qty,
-      colors: parseInt(colors) || 1,
-      layout: layoutData
+      colors: parseInt(colors) || 1
     };
 
     setIsCalculating(true);
-    fetch('http://localhost:8000/api/calculate', {
+    fetch(CALC + '/api/calculate', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(requestBody)
@@ -87,7 +88,7 @@ export default function ProductPage() {
         setCalculation(null);
         setIsCalculating(false);
       });
-  }, [id, loadingProduct, printMethod, quantity, colors, mockupType]);
+  }, [id, loadingProduct, printMethod, quantity, colors]);
 
   if (loadingProduct) {
     return <div className="min-h-screen flex items-center justify-center text-gray-600">Загрузка товара...</div>;
@@ -95,10 +96,6 @@ export default function ProductPage() {
   if (!product || !product.id) {
     return <div className="min-h-screen flex items-center justify-center text-gray-600">Товар не найден</div>;
   }
-
-  const isValid = calculation && calculation.layout_validation && calculation.layout_validation.is_valid;
-  const errors = (calculation && calculation.layout_validation && calculation.layout_validation.errors) || [];
-  const warnings = (calculation && calculation.layout_validation && calculation.layout_validation.warnings) || [];
 
   const qty = Math.max(1, parseInt(quantity) || 1);
   // Товары — по движку: договор/акция применены на бэкенде. Нанесение — калькулятор.
@@ -115,16 +112,16 @@ export default function ProductPage() {
       product_brand: product.brand,
       product_price: Number(product.price),
       print_method_code: printMethod,
-      print_method_name: calculation.print_method_name,
+      print_method_name: calculation ? calculation.print_method_name : printMethod,
       quantity: qty,
       colors: parseInt(colors) || 1,
-      print_price_per_unit: calculation.price_per_unit,
-      setup_fee: calculation.setup_fee,
+      print_price_per_unit: calculation ? calculation.price_per_unit : 0,
+      setup_fee: calculation ? calculation.setup_fee : 0,
       print_total: printTotal,
       goods_total: goodsTotal,
       line_total: lineTotal,
-      production_days: calculation.production_days,
-      mockup_status: mockupType === 'good_pdf' ? 'valid' : 'invalid'
+      production_days: calculation ? calculation.production_days : 0,
+      layout: null,
     });
     router.push('/cart');
   };
@@ -213,35 +210,6 @@ export default function ProductPage() {
                 </div>
               </div>
 
-              <div className="pt-4 border-t border-gray-200">
-                <label className="block text-sm font-medium text-gray-700 mb-2">Проверка макета (демо-режим)</label>
-                <div className="space-y-2">
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <input type="radio" name="mockup" value="good_pdf" checked={mockupType === 'good_pdf'} onChange={(e) => setMockupType(e.target.value)} />
-                    <span className="text-sm">✅ Идеальный PDF (в кривых, 300 dpi)</span>
-                  </label>
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <input type="radio" name="mockup" value="bad_jpg" checked={mockupType === 'bad_jpg'} onChange={(e) => setMockupType(e.target.value)} />
-                    <span className="text-sm">❌ Плохой JPG (градиенты, мелкие шрифты, 150 dpi)</span>
-                  </label>
-                </div>
-              </div>
-
-              {calculation && (
-                <div className="space-y-2">
-                  {errors.map((err, idx) => (
-                    <div key={idx} className="bg-red-50 text-red-700 px-3 py-2 rounded-lg text-sm border border-red-200">
-                      ⚠️ {err}
-                    </div>
-                  ))}
-                  {warnings.map((warn, idx) => (
-                    <div key={idx} className="bg-yellow-50 text-yellow-800 px-3 py-2 rounded-lg text-sm border border-yellow-200">
-                      💡 {warn}
-                    </div>
-                  ))}
-                </div>
-              )}
-
               {isCalculating && <p className="text-sm text-gray-500">Считаем...</p>}
 
               {calculation && !isCalculating && (
@@ -271,12 +239,14 @@ export default function ProductPage() {
                   </div>
 
                   <button
-                    disabled={!isValid}
                     onClick={handleAddToCart}
-                    className={'w-full py-3 px-4 rounded-lg font-medium text-white transition-colors ' + (isValid ? 'bg-primary hover:bg-[var(--palette-primary-hover)]' : 'bg-gray-300 cursor-not-allowed')}
+                    className="w-full py-3 px-4 rounded-lg font-medium text-white bg-primary hover:bg-[var(--palette-primary-hover)] transition-colors"
                   >
-                    {isValid ? 'Добавить в корзину' : 'Исправьте макет для заказа'}
+                    Добавить в корзину
                   </button>
+                  <p className="text-xs text-gray-500 text-center">
+                    Макет нанесения приложите в корзине — там проверим его по техтребованиям.
+                  </p>
                 </div>
               )}
             </div>

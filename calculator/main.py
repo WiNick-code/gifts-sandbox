@@ -16,8 +16,10 @@ app.add_middleware(
 # --- МОДЕЛИ ДАННЫХ ---
 
 class LayoutInfo(BaseModel):
-    """Метаданные проверяемого макета (имитация анализа файла)"""
-    file_format: str = Field(..., description="Расширение файла: pdf, ai, cdr, jpg, png")
+    """Метаданные макета. Устарело: реальная проверка PDF по техтребованиям —
+    в модуле layout/ бэкенда (парсит файл и сверяет с каталогом ТТ gifts.ru);
+    здесь поля оставлены для обратной совместимости."""
+    file_format: str = Field("pdf", description="Расширение файла: pdf, ai, cdr, jpg, png")
     dpi: int = Field(300, description="Разрешение растровых изображений (dpi)")
     has_transparency: bool = Field(False, description="Есть ли прозрачность в макете")
     has_gradients: bool = Field(False, description="Есть ли градиенты, тени или эффекты")
@@ -29,7 +31,9 @@ class CalculationRequest(BaseModel):
     print_method: str  # 'silk', 'laser', 'dtf', 'embroidery'
     quantity: int
     colors: int = Field(1, ge=1, le=4, description="Количество цветов нанесения")
-    layout: LayoutInfo
+    # Макет опционален: проверка макетов живёт в backend (модуль layout/), а цена
+    # нанесения считается и без макета — его прикладывают в корзине отдельно.
+    layout: Optional[LayoutInfo] = None
 
 class ValidationResult(BaseModel):
     is_valid: bool
@@ -45,7 +49,9 @@ class CalculationResponse(BaseModel):
     setup_fee: float
     production_days: int
     currency: str = "RUB"
-    layout_validation: ValidationResult
+    # Только когда клиент прислал layout (устаревший путь); при проверке макетов
+    # модулем layout/ валидация сюда не приходит.
+    layout_validation: Optional[ValidationResult] = None
 
 # --- РЕАЛЬНАЯ БАЗА ЗНАНИЙ (из gifts.ru/specifications) ---
 
@@ -148,10 +154,11 @@ def validate_layout(layout: LayoutInfo, method: str) -> ValidationResult:
 
 @app.post("/api/calculate", response_model=CalculationResponse)
 def calculate(request: CalculationRequest):
-    # 1. Валидация макета
-    validation = validate_layout(request.layout, request.print_method)
-    
-    # 2. Расчет стоимости (считаем в любом случае, но бизнес-логика фронтенда должна блокировать заказ при is_valid=False)
+    # Валидация макета — только если клиент прислал метаданные (устаревший путь):
+    # настоящая проверка PDF по техтребованиям делает модуль layout/ на бэкенде.
+    validation = validate_layout(request.layout, request.print_method) if request.layout else None
+
+    # 2. Расчет стоимости: цена нанесения не зависит от макета
     rules = PRINTING_RULES[request.print_method]
     
     unit_price = rules["base_price"] + (rules["color_price"] * request.colors)

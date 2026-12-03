@@ -2,9 +2,14 @@ import { createContext, useContext, useState, useEffect, useCallback } from 'rea
 
 const CartContext = createContext(null);
 
-// Корзина хранит то, что выбрал пользователь (товар + нанесение + тираж).
+// Корзина хранит то, что выбрал пользователь (товар + нанесение + тираж + макет).
 // Коммерческая расценка (цены товаров, скидки, акции) приходит с бэкенда — движка
 // условий (POST /api/cart/price): фронт не считает цены сам, он их только показывает.
+//
+// Макет нанесения — объект хранилища Git-метода на бэкенде (layoutId = SHA-256 файла).
+// В строке корзины: layout = { layoutId, fileName, techId, source: 'upload'|'library', check } —
+// check это итог проверки по техтребованиям выбранной технологии. Макет в строке обновляется
+// на месте (смена файла/технологии не создаёт дублей строки).
 export function CartProvider({ children }) {
   const [cart, setCart] = useState([]);
   const [isLoaded, setIsLoaded] = useState(false);
@@ -12,13 +17,32 @@ export function CartProvider({ children }) {
   const [isPricing, setIsPricing] = useState(false);
   const [priceError, setPriceError] = useState(null);
 
-  // Читаем localStorage один раз, только в браузере (не на сервере)
+  // Читаем localStorage один раз, только в браузере (не на сервере).
+  // Заодно нормализуем строки старого формата (без макета/цветов) под текущий id.
   useEffect(() => {
     try {
       const saved = localStorage.getItem('gifts_cart');
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) setCart(parsed);
+        if (Array.isArray(parsed)) {
+          const normalized = parsed.map((i) => {
+            const { mockup_status, colors, ...rest } = i; // mockup_status — прежний формат
+            return {
+              ...rest,
+              colors: Number(colors) || 1,
+              layout: i.layout ?? null,
+              cartItemId: lineId(i),
+            };
+          });
+          // одна строка на комбинацию товар+метод+тираж+цвета: макет обновляется на месте
+          const merged = [];
+          for (const line of normalized) {
+            const idx = merged.findIndex((m) => m.cartItemId === line.cartItemId);
+            if (idx >= 0) merged[idx] = { ...merged[idx], ...line };
+            else merged.push(line);
+          }
+          setCart(merged);
+        }
       }
     } catch (e) {
       console.error('Не удалось прочитать корзину:', e);
@@ -37,9 +61,7 @@ export function CartProvider({ children }) {
   }, [cart, isLoaded]);
 
   const addToCart = (item) => {
-    const cartItemId =
-      item.product_id + '_' + item.print_method_code + '_' + item.quantity + '_' + item.mockup_status;
-
+    const cartItemId = lineId(item);
     setCart((prev) => {
       const idx = prev.findIndex((i) => i.cartItemId === cartItemId);
       if (idx >= 0) {
@@ -50,6 +72,10 @@ export function CartProvider({ children }) {
       return [...prev, { ...item, cartItemId }];
     });
   };
+
+  // Правки строки на месте: смена типа нанесения, прикрепление/снятие макета.
+  const updateItem = (cartItemId, patch) =>
+    setCart((prev) => prev.map((i) => (i.cartItemId === cartItemId ? { ...i, ...patch } : i)));
 
   const removeFromCart = (cartItemId) =>
     setCart((prev) => prev.filter((i) => i.cartItemId !== cartItemId));
@@ -107,7 +133,7 @@ export function CartProvider({ children }) {
   return (
     <CartContext.Provider
       value={{
-        cart, addToCart, removeFromCart, clearCart, isLoaded,
+        cart, addToCart, updateItem, removeFromCart, clearCart, isLoaded,
         totalPositions, totalQuantity,
         priced, isPricing, priceError, priceCart,
         goodsTotal, printTotal, totalAmount, savings, warnings,
@@ -116,6 +142,12 @@ export function CartProvider({ children }) {
       {children}
     </CartContext.Provider>
   );
+}
+
+// Идентификатор строки: товар + метод нанесения + тираж + цвета. Макет — часть строки,
+// при его смене строка не дублируется.
+function lineId(item) {
+  return [item.product_id, item.print_method_code, item.quantity, Number(item.colors) || 1].join('_');
 }
 
 export function useCart() {

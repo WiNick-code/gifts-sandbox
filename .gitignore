@@ -4,5 +4,10 @@ dist/
 ._*
 *.log
 .env*
+.zcode/
 backend/promo-state.json
+backend/layouts.json
+backend/library.json
+backend/orders.json
+backend/uploads/
 .next/
