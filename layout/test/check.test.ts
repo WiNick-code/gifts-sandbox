@@ -1,45 +1,29 @@
-// Проверка — исполняемая спецификация: какой факт при каком требовании даёт какой пункт.
-// «Прошел проверку» = нет пунктов severity='error'; оценки — warning, технолог — manual.
+// Проверка — исполняемая спецификация: какой факт при каком параметре пресета даёт
+// какой пункт. «Прошел проверку» = нет пунктов severity='error'; оценки — warning,
+// технолог — manual. Состав проверки задаёт пресет, а не код.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { inflateSync } from 'node:zlib';
 import { analyzePdf } from '../src/analyze.ts';
-import { checkLayout, specFingerprint } from '../src/check.ts';
-import { loadSpecs } from '../src/load.ts';
-import type { CommonSpec, LayoutFacts, LayoutSpec } from '../src/types.ts';
+import { checkLayout } from '../src/check.ts';
+import { loadPresets } from '../src/load.ts';
+import type { LayoutFacts, LayoutPreset } from '../src/types.ts';
+import { makeFacts } from './facts.ts';
 import { makeBadPdf, makeGoodPdf } from './make-pdf.ts';
 
-// Факты «файл не читается»: остальные поля неважны — проверка останавливается на этом.
-const unreadable = (msg: string): LayoutFacts => ({
-  ok: false,
-  parseError: msg,
-  encrypted: false,
-  pageCount: 0,
-  fonts: [],
-  images: [],
-  colorSpaces: [],
-  spotColorNames: [],
-  hasTransparency: false,
-  hasGradients: false,
-  hasHiddenLayers: false,
-  hasOptionalContent: false,
-  minLineWidthMm: null,
-  minTextHeightMm: null,
-  minFillDensityPct: null,
-  maxInkSumPct: null,
-  minMarginMm: null,
-  warnings: [],
-});
-
 const root = new URL('../..', import.meta.url).pathname;
-const catalog = loadSpecs(root);
-const spec = (id: string): LayoutSpec => {
-  const s = catalog.technologies.find((t) => t.id === id);
-  if (!s) throw new Error(`нет технологии ${id}`);
-  return s;
+const seed = loadPresets(root);
+const preset = (id: string): LayoutPreset => {
+  const p = seed.presets.find((x) => x.id === id);
+  if (!p) throw new Error(`нет пресета ${id}`);
+  return p;
 };
-const common: CommonSpec = catalog.common;
+// Пресет без одного параметра: «администратор убрал требование из пресета».
+const without = (p: LayoutPreset, key: string): LayoutPreset => ({
+  ...p,
+  parameters: p.parameters.filter((x) => x.key !== key),
+});
 
 const ids = (issues: Array<{ id: string }>): string[] => issues.map((i) => i.id);
 const bySeverity = (issues: Array<{ id: string; severity: string }>, sev: string) =>
@@ -47,7 +31,7 @@ const bySeverity = (issues: Array<{ id: string; severity: string }>, sev: string
 
 test('макет в кривых проходит шелкографию: только пункты «проверит технолог»', async () => {
   const facts = await analyzePdf(new Uint8Array(makeGoodPdf()), inflateSync);
-  const { ok, issues } = checkLayout(facts, spec('SH'), common);
+  const { ok, issues } = checkLayout(facts, preset('SH'));
   assert.equal(ok, true);
   assert.equal(bySeverity(issues, 'error').length, 0);
   assert.equal(bySeverity(issues, 'warning').length, 0);
@@ -57,7 +41,7 @@ test('макет в кривых проходит шелкографию: тол
 
 test('плохой макет против шелкографии: конкретные несоответствия по пунктам', async () => {
   const facts = await analyzePdf(new Uint8Array(makeBadPdf()), inflateSync);
-  const { ok, issues } = checkLayout(facts, spec('SH'), common);
+  const { ok, issues } = checkLayout(facts, preset('SH'));
   assert.equal(ok, false);
   const errors = bySeverity(issues, 'error');
   assert.ok(errors.includes('fonts-not-curves'), 'шрифты не в кривых');
@@ -74,7 +58,7 @@ test('плохой макет против шелкографии: конкре�
 
 test('тот же плохой макет против вышивки: добавляется мелкий текст', async () => {
   const facts = await analyzePdf(new Uint8Array(makeBadPdf()), inflateSync);
-  const { ok, issues } = checkLayout(facts, spec('I'), common);
+  const { ok, issues } = checkLayout(facts, preset('I'));
   assert.equal(ok, false);
   const errors = bySeverity(issues, 'error');
   assert.ok(errors.includes('small-text'), '8 pt ≈ 2,8 мм < 5 мм');
@@ -83,15 +67,15 @@ test('тот же плохой макет против вышивки: доба�
 
 test('требования разные: один и тот же макет проходит SH (0,3 мм), но не DTF (0,6 мм)', async () => {
   const facts = await analyzePdf(new Uint8Array(makeGoodPdf()), inflateSync);
-  assert.equal(checkLayout(facts, spec('SH'), common).ok, true);
-  const dtf = checkLayout(facts, spec('DTF'), common);
+  assert.equal(checkLayout(facts, preset('SH')).ok, true);
+  const dtf = checkLayout(facts, preset('DTF'));
   assert.equal(dtf.ok, false, 'линия 0,35 мм тоньше 0,6 мм DTF');
   assert.ok(ids(dtf.issues).includes('thin-lines'));
 });
 
 test('лазер не нормирует цвет: RGB не несоответствие', async () => {
   const facts = await analyzePdf(new Uint8Array(makeBadPdf()), inflateSync);
-  const { issues } = checkLayout(facts, spec('LM'), common);
+  const { issues } = checkLayout(facts, preset('LM'));
   assert.ok(!ids(issues).includes('rgb-not-allowed'), 'цвет зависит от материала');
   assert.ok(!ids(issues).includes('cmyk-not-allowed'));
   // но шрифты и прозрачность остаются общими нарушениями
@@ -101,26 +85,77 @@ test('лазер не нормирует цвет: RGB не несоответс
 test('охранное поле тиснения (18 мм) — оценка: предупреждение, не блокирует', async () => {
   const facts = await analyzePdf(new Uint8Array(makeGoodPdf()), inflateSync);
   // контент в ≈17,6 мм от края — для тиснения с полем 18 мм это предупреждение
-  const { ok, issues } = checkLayout(facts, spec('T1'), common);
+  const { ok, issues } = checkLayout(facts, preset('T1'));
   assert.equal(ok, true, 'оценки не блокируют заказ');
   assert.ok(bySeverity(issues, 'warning').includes('guard-field'));
   const g = issues.find((i) => i.id === 'guard-field');
   assert.equal(g?.expected, 'не менее 18 мм');
 });
 
-test('файл, который не распарсен, даёт единственный пункт «не читается»', async () => {
+test('файл, который не распарсен, даёт единственный пункт «не читается»', () => {
   const { ok, issues } = checkLayout(
-    unreadable('Файл не похож на PDF: нет заголовка %PDF'),
-    spec('SH'),
-    common,
+    makeFacts({ ok: false, parseError: 'Файл не похож на PDF: нет заголовка %PDF' }),
+    preset('SH'),
   );
   assert.equal(ok, false);
   assert.deepEqual(ids(issues), ['pdf-unreadable']);
 });
 
-test('отпечаток ТТ: стабильный для одной спецификации, меняется при правке требований', () => {
-  const s = spec('SH');
-  assert.equal(specFingerprint(s, common), specFingerprint(s, common));
-  const changed: LayoutSpec = { ...s, requirements: { ...s.requirements, minLineMm: 0.4 } };
-  assert.notEqual(specFingerprint(s, common), specFingerprint(changed, common));
+test('зашифрованный файл — несоответствие независимо от пресета', () => {
+  const { ok, issues } = checkLayout(makeFacts({ encrypted: true }), preset('SH'));
+  assert.equal(ok, false);
+  assert.ok(ids(issues).includes('encrypted'));
+});
+
+test('состав проверки задаёт пресет: убрали параметр — требования нет', () => {
+  const facts = makeFacts({
+    fonts: [{ name: 'Helvetica', subtype: 'Type1' }],
+    hasGradients: true,
+    colorSpaces: ['DeviceRGB'],
+  });
+  const full = checkLayout(facts, preset('SH'));
+  assert.ok(bySeverity(full.issues, 'error').includes('fonts-not-curves'));
+  const relaxed = without(without(without(preset('SH'), 'fonts-to-curves'), 'no-gradients'), 'color-model');
+  const { ok, issues } = checkLayout(facts, relaxed);
+  assert.equal(ok, true, 'без этих параметров макет не блокируется');
+  assert.ok(!ids(issues).includes('fonts-not-curves'));
+  assert.ok(!ids(issues).includes('gradients'));
+  assert.ok(!ids(issues).includes('rgb-not-allowed'));
+});
+
+test('значение параметра — порог: 0,3 мм проходит, 0,4 мм нет', () => {
+  const facts = makeFacts({ minLineWidthMm: 0.35 });
+  const withLine = (value: number): LayoutPreset => ({
+    id: 'test-line',
+    name: 'Тест',
+    group: 'Тест',
+    parameters: [{ key: 'min-line', value }],
+  });
+  assert.equal(checkLayout(facts, withLine(0.3)).ok, true);
+  assert.equal(checkLayout(facts, withLine(0.4)).ok, false);
+});
+
+test('строгость параметра в пресете: охранное поле можно сделать блокирующим', () => {
+  const facts = makeFacts({ minMarginMm: 5 });
+  const p = preset('T1');
+  assert.equal(checkLayout(facts, p).ok, true, 'по умолчанию оценка — предупреждение');
+  const strict: LayoutPreset = {
+    ...p,
+    parameters: p.parameters.map((x) => (x.key === 'min-guard-field' ? { ...x, severity: 'error' } : x)),
+  };
+  const { ok, issues } = checkLayout(facts, strict);
+  assert.equal(ok, false);
+  assert.equal(issues.find((i) => i.id === 'guard-field')?.severity, 'error');
+});
+
+test('неизвестный параметр проверка пропускает — его отсекает валидация пресета', () => {
+  const broken = { ...preset('SH'), parameters: [...preset('SH').parameters, { key: 'no-such-param', value: 1 }] };
+  assert.deepEqual(checkLayout(makeFacts(), broken), checkLayout(makeFacts(), preset('SH')));
+});
+
+test('пункт указывает на параметр пресета, из которого вырос', async () => {
+  const facts = await analyzePdf(new Uint8Array(makeBadPdf()), inflateSync);
+  const { issues } = checkLayout(facts, preset('SH'));
+  assert.equal(issues.find((i) => i.id === 'low-dpi')?.parameter, 'min-raster-dpi');
+  assert.equal(issues.find((i) => i.id === 'rgb-not-allowed')?.parameter, 'color-model');
 });

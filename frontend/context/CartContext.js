@@ -1,47 +1,53 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { priceLines } from '../lib/api';
 
 const CartContext = createContext(null);
+const CART_ID_KEY = 'gifts_cart_id';
 
-// Корзина хранит то, что выбрал пользователь (товар + нанесение + тираж + макет).
+// Корзина хранит то, что выбрал пользователь (товар + технология нанесения + тираж + цвета).
 // Коммерческая расценка (цены товаров, скидки, акции) приходит с бэкенда — движка
 // условий (POST /api/cart/price): фронт не считает цены сам, он их только показывает.
 //
-// Макет нанесения — объект хранилища Git-метода на бэкенде (layoutId = SHA-256 файла).
-// В строке корзины: layout = { layoutId, fileName, techId, source: 'upload'|'library', check } —
-// check это итог проверки по техтребованиям выбранной технологии. Макет в строке обновляется
-// на месте (смена файла/технологии не создаёт дублей строки).
+// Макеты нанесения — не здесь. Файл, его проверка и решение по несоответствиям живут
+// во внешнем модуле проверки макетов (сценарий корзины), строка корзины ссылается на
+// технологию пресетом (presetId). Корзина помнит только свой cartId: по нему модуль
+// узнаёт корзину после перезагрузки страницы или на другом устройстве.
 export function CartProvider({ children }) {
   const [cart, setCart] = useState([]);
+  const [cartId, setCartId] = useState(null);
   const [isLoaded, setIsLoaded] = useState(false);
   const [priced, setPriced] = useState(null);
   const [isPricing, setIsPricing] = useState(false);
   const [priceError, setPriceError] = useState(null);
 
   // Читаем localStorage один раз, только в браузере (не на сервере).
-  // Заодно нормализуем строки старого формата (без макета/цветов) под текущий id.
+  // Заодно нормализуем строки старого формата (без макета/цветов); идентификаторы строк
+  // хранившиеся — сохраняем: по ним модуль макетов узнаёт строку и её макет.
   useEffect(() => {
     try {
+      let id = localStorage.getItem(CART_ID_KEY);
+      if (!id) {
+        id = typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : 'cart-' + Date.now().toString(36);
+        localStorage.setItem(CART_ID_KEY, id);
+      }
+      setCartId(id);
       const saved = localStorage.getItem('gifts_cart');
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed)) {
-          const normalized = parsed.map((i) => {
-            const { mockup_status, colors, ...rest } = i; // mockup_status — прежний формат
-            return {
-              ...rest,
-              colors: Number(colors) || 1,
-              layout: i.layout ?? null,
-              cartItemId: lineId(i),
-            };
-          });
-          // одна строка на комбинацию товар+метод+тираж+цвета: макет обновляется на месте
-          const merged = [];
-          for (const line of normalized) {
-            const idx = merged.findIndex((m) => m.cartItemId === line.cartItemId);
-            if (idx >= 0) merged[idx] = { ...merged[idx], ...line };
-            else merged.push(line);
-          }
-          setCart(merged);
+          const taken = new Set();
+          setCart(
+            parsed.map((i) => {
+              // mockup_status — прежний формат; layout — макет старого хранения, теперь он в модуле
+              const { mockup_status, layout, colors, ...rest } = i;
+              return {
+                ...rest,
+                colors: Number(colors) || 1,
+                presetId: i.presetId ?? null,
+                cartItemId: stableLineId(i, taken),
+              };
+            }),
+          );
         }
       }
     } catch (e) {
@@ -60,20 +66,22 @@ export function CartProvider({ children }) {
     }
   }, [cart, isLoaded]);
 
+  // Повторное добавление той же позиции (товар + метод + тираж + цвета) заменяет строку
+  // на месте — с её идентификатором: макет строки в модуле к нему привязан.
   const addToCart = (item) => {
-    const cartItemId = lineId(item);
+    const key = lineKey(item);
     setCart((prev) => {
-      const idx = prev.findIndex((i) => i.cartItemId === cartItemId);
+      const idx = prev.findIndex((i) => lineKey(i) === key);
       if (idx >= 0) {
         const next = [...prev];
-        next[idx] = { ...item, cartItemId };
+        next[idx] = { ...item, cartItemId: prev[idx].cartItemId };
         return next;
       }
-      return [...prev, { ...item, cartItemId }];
+      return [...prev, { ...item, cartItemId: freshLineId(key, new Set(prev.map((i) => i.cartItemId))) }];
     });
   };
 
-  // Правки строки на месте: смена типа нанесения, прикрепление/снятие макета.
+  // Правки строки на месте: смена технологии нанесения. Идентификатор не меняется.
   const updateItem = (cartItemId, patch) =>
     setCart((prev) => prev.map((i) => (i.cartItemId === cartItemId ? { ...i, ...patch } : i)));
 
@@ -81,6 +89,26 @@ export function CartProvider({ children }) {
     setCart((prev) => prev.filter((i) => i.cartItemId !== cartItemId));
 
   const clearCart = () => setCart([]);
+
+  // Вернуться к корзине, сохранённой без макета: состав — с бэкенда, идентификатор —
+  // той корзины, чтобы модуль узнал её сценарий (снятые макеты и их отчёты).
+  const replaceCart = (lines, savedCartId) => {
+    const taken = new Set();
+    const next = (Array.isArray(lines) ? lines : []).map((i) => ({
+      ...i,
+      colors: Number(i.colors) || 1,
+      cartItemId: stableLineId(i, taken),
+    }));
+    if (savedCartId) {
+      setCartId(savedCartId);
+      try {
+        localStorage.setItem(CART_ID_KEY, savedCartId);
+      } catch (e) {
+        console.error('Не удалось запомнить корзину:', e);
+      }
+    }
+    setCart(next);
+  };
 
   const totalPositions = cart.length;
   const totalQuantity = cart.reduce((s, i) => s + (Number(i.quantity) || 0), 0);
@@ -95,19 +123,7 @@ export function CartProvider({ children }) {
     setIsPricing(true);
     setPriceError(null);
     try {
-      const res = await fetch(
-        (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001') + '/api/cart/price',
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            customerId,
-            lines: cart.map((i) => ({ sku: i.product_id, qty: i.quantity })),
-          }),
-        }
-      );
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'HTTP ' + res.status);
+      const data = await priceLines(customerId, cart.map((i) => ({ sku: i.product_id, qty: i.quantity })));
       setPriced(data);
       return data;
     } catch (e) {
@@ -133,7 +149,7 @@ export function CartProvider({ children }) {
   return (
     <CartContext.Provider
       value={{
-        cart, addToCart, updateItem, removeFromCart, clearCart, isLoaded,
+        cart, cartId, addToCart, updateItem, removeFromCart, clearCart, replaceCart, isLoaded,
         totalPositions, totalQuantity,
         priced, isPricing, priceError, priceCart,
         goodsTotal, printTotal, totalAmount, savings, warnings,
@@ -144,10 +160,31 @@ export function CartProvider({ children }) {
   );
 }
 
-// Идентификатор строки: товар + метод нанесения + тираж + цвета. Макет — часть строки,
-// при его смене строка не дублируется.
-function lineId(item) {
+// «Какая это позиция»: товар + метод нанесения + тираж + цвета. По этому ключу повторное
+// добавление той же позиции заменяет строку, а не дублирует её.
+function lineKey(item) {
   return [item.product_id, item.print_method_code, item.quantity, Number(item.colors) || 1].join('_');
+}
+
+// Новый идентификатор строки: ключ позиции, а если такой уже занят (эту позицию уже
+// добавляли, потом сменили в ней технологию) — с порядковым номером.
+function freshLineId(key, taken) {
+  let id = key;
+  for (let n = 2; taken.has(id); n += 1) id = key + '.' + n;
+  return id;
+}
+
+// Идентификатор строки стабилен всю её жизнь: сценарий макетов в модуле узнаёт строку по нему,
+// поэтому смена технологии в корзине и перезагрузка страницы его не меняют. Нет своего —
+// выдаём новый и регистрируем в taken (защита от дублей).
+function stableLineId(item, taken) {
+  if (typeof item.cartItemId === 'string' && item.cartItemId && !taken.has(item.cartItemId)) {
+    taken.add(item.cartItemId);
+    return item.cartItemId;
+  }
+  const id = freshLineId(lineKey(item), taken);
+  taken.add(id);
+  return id;
 }
 
 export function useCart() {

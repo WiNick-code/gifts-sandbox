@@ -5,9 +5,12 @@ dist/
 *.log
 .env*
 .zcode/
+.mimosa/
 backend/promo-state.json
 backend/layouts.json
 backend/library.json
 backend/orders.json
 backend/uploads/
 .next/
+# файловое хранилище модуля проверки макетов (локальная демонстрация без PostgreSQL)
+layout-service/data/

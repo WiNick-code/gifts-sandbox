@@ -81,12 +81,6 @@ INSERT INTO products (name, description, category, brand, price, cost, image_url
 ('Мед', 'Набор меда', 'Вкусные подарки', 'Bashkir honey', 1400.00, 910.00, '/images/honey1.jpg', 'P-039'),
 ('Варенье', 'Набор варенья', 'Вкусные подарки', 'Istok', 1100.00, 715.00, '/images/jam1.jpg', 'P-040');
 
--- Технические требования к макетам нанесения: справочник как пресеты механик —
--- редактируется в БД (админка — следующий этап). Данные автосевятся бэкендом из
--- seed/layout-specs.json при первом старте (строки отсутствуют), поэтому дубли
--- здесь не нужны; ключ 'common' хранит общую часть ТТ.
-CREATE TABLE layout_specs (
-  tech_id VARCHAR(64) PRIMARY KEY,
-  spec JSONB NOT NULL,
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
+-- Пресеты техтребований, макеты и сценарии корзин — не здесь: их хранит внешний модуль
+-- проверки макетов (layout-service) в собственной базе gifts_layout (схема layout_module,
+-- см. layout-service/sql/). База сайта знает только товары, клиентов и состояние акций.

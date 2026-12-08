@@ -11,24 +11,55 @@ const { Client } = require('@elastic/elasticsearch');
 // (товары с sku и себестоимостью, клиенты), без БД — фолбэк на JSON с теми же данными.
 // Слой вкл/выкл акций — таблица promo_state (фолбэк — файл backend/promo-state.json).
 const { makeEngine } = require('./engine.js');
-// Модуль проверки макетов нанесения (layout/): хранилище Git-метода + справочник ТТ.
+// Проверка макетов нанесения — внешний модуль (layout-service): сайт говорит с ним по HTTP
+// и не проверяет PDF сам. Пресеты техтребований, макеты и сценарий корзины живут в модуле
+// (PostgreSQL); здесь — клиент модуля, «Мои макеты», заказы и роуты вокруг сценария.
 // Нанесение — отдельный домен: движок условий не трогаем, слои складываются в строке заказа.
-const { makeLayoutStore } = require('./layouts.js');
+const { makeLayoutClient } = require('./layout-client.js');
+const { makeLayoutLibrary } = require('./library.js');
 const { makeOrderStore } = require('./orders.js');
+const { makeLayoutRoutes } = require('./layout-routes.js');
+// Товары, категории и поиск без внешних сервисов — по каталогу движка.
+const catalogFallback = require('./catalog-fallback.js');
 
 // Корень репозитория: локально — два уровня вверх, в Docker — маунт через GIFTS_ROOT.
-// GIFTS_DATA_ROOT — где хранить runtime-данные (макеты, заказы, библиотека): по умолчанию
-// там же (в репозитории, gitignored); в тестах/смоуках данные изолируются во временный каталог.
-const moduleRoot = process.env.GIFTS_ROOT || path.resolve(__dirname, '../..');
-const dataRoot = process.env.GIFTS_DATA_ROOT || moduleRoot;
+// GIFTS_DATA_ROOT — где хранить runtime-данные (заказы, библиотека «Мои макеты»): по умолчанию
+// там же (в репозитории, gitignored); в тестах/смоуках данные изолируются во временном каталог.
+// Оба пути — только абсолютные, из обычных сегментов и без обхода («..»): относительный
+// означал бы «каталог запуска», и данные писались бы куда попало.
+const SAFE_ABS_PATH = /^\/[A-Za-z0-9._\-/]+$/;
+const absoluteRoot = (value, what) => {
+  if (!SAFE_ABS_PATH.test(value) || value.includes('..') || !path.isAbsolute(value)) {
+    throw new Error(what + ' должен быть абсолютным путём без обхода каталогов: ' + value);
+  }
+  return path.resolve(value);
+};
+const moduleRoot = absoluteRoot(process.env.GIFTS_ROOT || path.resolve(__dirname, '../..'), 'GIFTS_ROOT');
+const dataRoot = absoluteRoot(process.env.GIFTS_DATA_ROOT || moduleRoot, 'GIFTS_DATA_ROOT');
 
-// PostgreSQL
-const pool = new Pool({
-  connectionString: process.env.DATABASE_URL
-});
+// PostgreSQL: адрес базы проверяем при старте — только postgres:// или postgresql://.
+const databaseUrl = process.env.DATABASE_URL || null;
+if (databaseUrl) {
+  let parsed;
+  try {
+    parsed = new URL(databaseUrl);
+  } catch {
+    throw new Error('DATABASE_URL: некорректный адрес');
+  }
+  if (parsed.protocol !== 'postgresql:' && parsed.protocol !== 'postgres:') {
+    throw new Error('DATABASE_URL: только postgres(postgresql)://, получилось — ' + parsed.protocol);
+  }
+}
+const pool = new Pool(databaseUrl ? { connectionString: databaseUrl } : {});
 
 const engine = makeEngine(pool);
-const layouts = makeLayoutStore({ root: dataRoot, pool, moduleRoot });
+// Модуль проверки макетов: без LAYOUT_SERVICE_URL сайт работает без макетов
+// (оформление корзин, где их нет), корзина показывает, что модуль не подключён.
+const layout = makeLayoutClient({
+  baseUrl: process.env.LAYOUT_SERVICE_URL,
+  key: process.env.LAYOUT_SERVICE_KEY || null,
+});
+const library = makeLayoutLibrary({ root: dataRoot });
 const orderStore = makeOrderStore({ root: dataRoot });
 
 const app = express();
@@ -36,19 +67,35 @@ app.use(cors());
 // Макеты приходят base64 внутри JSON (PDF до ~25 МБ) — на /api/layout поднимаем лимит.
 app.use('/api/layout', express.json({ limit: '35mb' }));
 app.use(express.json());
+// Сценарий макетов, заказ с макетами, кабинет: всё, что идёт через модуль проверки.
+app.use('/api', makeLayoutRoutes({ layout, library, orderStore, engine }));
 
-// Redis
-const redis = createClient({ url: process.env.REDIS_URL });
-redis.connect().catch(console.error);
+// Redis (кеш товарных роутов) и Elasticsearch (поиск) — опциональны: локальный запуск без
+// Docker не задаёт их адреса, тогда кеш пропускается, а поиск идёт по каталогу в памяти.
+const redis = process.env.REDIS_URL ? createClient({ url: process.env.REDIS_URL }) : null;
+if (redis) redis.connect().catch(console.error);
 
-// Elasticsearch — опционален: без него работают роуты движка и макетов (поиск — 503).
-// Локальный запуск без Docker переменных окружения не задаёт (см. README).
 const esClient = process.env.ELASTICSEARCH_URL
   ? new Client({ node: process.env.ELASTICSEARCH_URL })
   : null;
 
+// Строки каталога в форме таблицы products — из каталога движка: с БД — из БД,
+// без БД — тот же JSON (seed/prototype-products.json), что и для расчёта цен.
+const catalogRows = () => catalogFallback.toRows(engine.catalog.products, engine.idBySku);
+
+// Кладёт ответ в кеш, если Redis доступен.
+const cachePut = async (key, ttl, value) => {
+  if (!redis?.isReady) return;
+  try {
+    await redis.setEx(key, ttl, JSON.stringify(value));
+  } catch (redisErr) {
+    console.log('Redis cache error:', redisErr.message);
+  }
+};
+
 // Middleware для кеширования
 const cache = async (req, res, next) => {
+  if (!redis?.isReady) return next(); // Redis не настроен или недоступен — отвечаем без кеша
   const key = req.originalUrl;
   try {
     const cached = await redis.get(key);
@@ -63,6 +110,8 @@ const cache = async (req, res, next) => {
 
 // API: Список товаров
 app.get('/api/products', cache, async (req, res) => {
+  // Без БД (локальный запуск без Docker) — тот же каталог из JSON, что и у движка.
+  if (engine.source !== 'database') return res.json(catalogFallback.listProducts(catalogRows(), req.query));
   try {
     const { category, limit = 20, offset = 0 } = req.query;
 
@@ -80,11 +129,7 @@ app.get('/api/products', cache, async (req, res) => {
     const result = await pool.query(query, params);
 
     // Кешируем на 5 минут
-    try {
-      await redis.setEx(req.originalUrl, 300, JSON.stringify(result.rows));
-    } catch (redisErr) {
-      console.log('Redis cache error:', redisErr.message);
-    }
+    await cachePut(req.originalUrl, 300, result.rows);
 
     res.json(result.rows);
   } catch (err) {
@@ -95,6 +140,11 @@ app.get('/api/products', cache, async (req, res) => {
 
 // API: Один товар
 app.get('/api/products/:id', cache, async (req, res) => {
+  if (engine.source !== 'database') {
+    const row = catalogFallback.productById(catalogRows(), req.params.id);
+    if (!row) return res.status(404).json({ error: 'Product not found' });
+    return res.json(row);
+  }
   try {
     const result = await pool.query('SELECT * FROM products WHERE id = $1', [req.params.id]);
 
@@ -102,11 +152,7 @@ app.get('/api/products/:id', cache, async (req, res) => {
       return res.status(404).json({ error: 'Product not found' });
     }
 
-    try {
-      await redis.setEx(req.originalUrl, 300, JSON.stringify(result.rows[0]));
-    } catch (redisErr) {
-      console.log('Redis cache error:', redisErr.message);
-    }
+    await cachePut(req.originalUrl, 300, result.rows[0]);
 
     res.json(result.rows[0]);
   } catch (err) {
@@ -117,7 +163,8 @@ app.get('/api/products/:id', cache, async (req, res) => {
 
 // API: Поиск через Elasticsearch (с поддержкой подстрок)
 app.get('/api/search', async (req, res) => {
-  if (!esClient) return res.status(503).json({ error: 'Поиск недоступен: Elasticsearch не настроен' });
+  // Без Elasticsearch — поиск по подстроке по каталогу в памяти.
+  if (!esClient) return res.json(catalogFallback.search(catalogRows(), String(req.query.q ?? '')));
   try {
     const { q } = req.query;
     
@@ -219,6 +266,7 @@ app.get('/api/search', async (req, res) => {
 
 // API: Категории
 app.get('/api/categories', cache, async (req, res) => {
+  if (engine.source !== 'database') return res.json(catalogFallback.listCategories(catalogRows()));
   try {
     const result = await pool.query('SELECT DISTINCT category FROM products ORDER BY category');
     
@@ -226,11 +274,7 @@ app.get('/api/categories', cache, async (req, res) => {
     const categories = result.rows.map(row => row.category);
     
     // Кешируем уже преобразованный массив строк
-    try {
-      await redis.setEx(req.originalUrl, 3600, JSON.stringify(categories));
-    } catch (redisErr) {
-      console.log('Redis cache error:', redisErr.message);
-    }
+    await cachePut(req.originalUrl, 3600, categories);
     
     res.json(categories);
   } catch (err) {
@@ -281,263 +325,20 @@ app.post('/api/cart/price', async (req, res) => {
   }
 });
 
-// ===== Проверка макетов нанесения (модуль layout/) =====
+// ===== Сценарий макетов и запуск заказа =====
+//
+// Роуты проверки макетов, сценария корзины и запуска заказа — в layout-routes.js
+// (модуль проверки макетов отвечает по HTTP через layout-client.js). Сюда они
+// смонтированы на /api выше; здесь остаются только каталог, поиск и акции.
 
-// Каталог техтребований: справочник в БД (редактируемый, следующий этап), без БД — seed JSON.
-app.get('/api/layout/specs', (req, res) => {
-  res.json(layouts.specsList());
-});
-
-// Проверка base64-фрагмента запроса: байты макета из pdfBase64 + защита от не-PDF.
-const layoutBytes = (body, res) => {
-  const { pdfBase64 } = body || {};
-  if (typeof pdfBase64 !== 'string' || !pdfBase64) {
-    res.status(400).json({ error: 'Передайте pdfBase64 — содержимое PDF-файла' });
-    return null;
-  }
-  const bytes = new Uint8Array(Buffer.from(pdfBase64, 'base64'));
-  if (bytes.length === 0) {
-    res.status(400).json({ error: 'Пустой файл' });
-    return null;
-  }
-  if (bytes.length > 25 * 1024 * 1024) {
-    res.status(400).json({ error: 'Файл больше 25 МБ' });
-    return null;
-  }
-  // ТТ принимают только PDF; ломанный PDF с заголовком проверка макета опишет сама.
-  const header = Buffer.from(bytes.subarray(0, 1024)).toString('latin1');
-  if (!header.includes('%PDF-')) {
-    res.status(400).json({ error: 'Макет должен быть в формате PDF' });
-    return null;
-  }
-  return bytes;
-};
-
-// Загрузка макета (корзина): объект уходит в контентно-адресуемое хранилище Git-метода.
-// Вход: { pdfBase64, fileName, customerId? } → { layoutId, fileName, size, dedup }
-app.post('/api/layout', async (req, res) => {
-  try {
-    const bytes = layoutBytes(req.body, res);
-    if (!bytes) return;
-    const { fileName, customerId } = req.body || {};
-    const { layoutId, dedup, entry } = layouts.saveLayout(bytes, {
-      fileName,
-      uploadedBy: customerId ?? null,
-    });
-    res.status(dedup ? 200 : 201).json({ layoutId, fileName: entry.fileName, size: entry.size, dedup });
-  } catch (err) {
-    console.error('Layout save error:', err);
-    res.status(err.status || 500).json({ error: err.status ? err.message : 'Ошибка сохранения макета' });
-  }
-});
-
-// Личный кабинет: загрузка + проверка по технологии разом.
-// Вход: { pdfBase64, fileName, techId, customerId? } → { layoutId, report }
-app.post('/api/layout/check', async (req, res) => {
-  try {
-    const bytes = layoutBytes(req.body, res);
-    if (!bytes) return;
-    const { fileName, techId, customerId } = req.body || {};
-    const { layoutId, dedup, entry } = layouts.saveLayout(bytes, {
-      fileName,
-      uploadedBy: customerId ?? null,
-    });
-    const report = await layouts.checkLayoutById(layoutId, techId);
-    res.json({ layoutId, dedup, fileName: entry.fileName, report });
-  } catch (err) {
-    console.error('Layout check error:', err);
-    res.status(err.status || 500).json({ error: err.status ? err.message : 'Ошибка проверки макета' });
-  }
-});
-
-// Корзина: проверка уже сохранённого объекта (кеш по содержимому и технологии).
-// Вход: { techId } → { layoutId, report }
-app.post('/api/layout/:id/check', async (req, res) => {
-  try {
-    const report = await layouts.checkLayoutById(req.params.id, req.body?.techId);
-    res.json({ layoutId: req.params.id, report });
-  } catch (err) {
-    res.status(err.status || 500).json({ error: err.status ? err.message : 'Ошибка проверки макета' });
-  }
-});
-
-// Библиотека кабинета: макеты, прошедшие проверку, — для повторного использования в корзине.
-app.get('/api/layout/library', (req, res) => {
-  const { customerId } = req.query;
-  if (!customerId) return res.status(400).json({ error: 'Не задан customerId' });
-  res.json(layouts.listSaved(String(customerId)));
-});
-
-// Сохранение в кабинет — только прошедший проверку макет (иначе 409).
-app.post('/api/layout/library', async (req, res) => {
-  try {
-    const { customerId, layoutId, techId } = req.body || {};
-    if (!customerId || !layoutId || !techId) {
-      return res.status(400).json({ error: 'Нужны customerId, layoutId и techId' });
-    }
-    const saved = await layouts.addSaved(String(customerId), String(layoutId), String(techId));
-    res.status(201).json(saved);
-  } catch (err) {
-    res.status(err.status || 500).json({ error: err.status ? err.message : 'Ошибка сохранения' });
-  }
-});
-
-// Удаление — единственная операция над сохранённым макетом: он неизменяем.
-// Файл-объект остаётся в хранилище, пока на него ссылается хоть один заказ.
-app.delete('/api/layout/library', (req, res) => {
-  try {
-    const { customerId, layoutId, techId } = req.query;
-    if (!customerId || !layoutId || !techId) {
-      return res.status(400).json({ error: 'Нужны customerId, layoutId и techId' });
-    }
-    layouts.removeSaved(String(customerId), String(layoutId), String(techId));
-    res.json({ deleted: true });
-  } catch (err) {
-    res.status(err.status || 500).json({ error: err.status ? err.message : 'Ошибка удаления' });
-  }
-});
-
-// ===== Запуск заказа и черновики =====
-
-// Слой нанесения строки запроса: { imprint: { techId, layoutId, source } }.
-// Проверяем макеты до запуска заказа и прикладываем отчёты к строкам снимка:
-// заказ хранит файл макета (контентно-адресуемый объект) вместе с отчётом проверки.
-async function imprintReports(lines, res) {
-  const reports = [];
-  for (const l of lines) {
-    if (!l.imprint) { reports.push(null); continue; }
-    const { techId, layoutId, source } = l.imprint;
-    if (!techId || !layoutId) {
-      res.status(400).json({ error: 'imprint требует techId и layoutId' });
-      return null;
-    }
-    const report = await layouts.checkLayoutById(String(layoutId), String(techId));
-    reports.push({
-      techId: String(techId),
-      techName: report.techName,
-      layoutId: String(layoutId),
-      source: source === 'library' ? 'library' : 'upload',
-      report,
-    });
-  }
-  return reports;
-}
-
-const imprintForOrder = (imprint) => ({
-  techId: imprint.techId,
-  techName: imprint.techName,
-  layoutId: imprint.layoutId,
-  fileName: layouts.getEntry(imprint.layoutId).fileName,
-  source: imprint.source,
-  report: imprint.report,
-});
-
-// Запуск заказа: условия оплаты проверяет движок, цены фиксируются в снимке.
-// Если у прикреплённых макетов есть несоответствия ТТ — заказ не оформляется (200
-// status:'layout_issues'), пока клиент не выберет: «Исправить макет» (/api/order/draft)
-// или «Отправить на доработку» (layoutDecision:'send-for-revision' — заказ оформляется
-// с меткой needsLayoutRevision и списком несоответствий).
-app.post('/api/order/launch', async (req, res) => {
-  try {
-    const { customerId, lines, date, outstandingDebt, layoutDecision } = req.body || {};
-    if (!customerId) return res.status(400).json({ error: 'Не задан customerId' });
-    if (!Array.isArray(lines) || !lines.length) {
-      return res.status(400).json({ error: 'Корзина пуста: передайте lines: [{ sku, qty }]' });
-    }
-    const reports = await imprintReports(lines, res);
-    if (!reports) return;
-    const hasLayoutErrors = reports.some((r) => r && !r.report.ok);
-    if (hasLayoutErrors && layoutDecision !== 'send-for-revision') {
-      return res.json({
-        status: 'layout_issues',
-        reason: 'Макеты не соответствуют техническим требованиям',
-        lines: lines.map((l, i) => ({
-          sku: l.sku ?? l.product_id,
-          qty: l.qty,
-          ...(reports[i] ? { imprint: imprintForOrder(reports[i]) } : {}),
-        })),
-      });
-    }
-    const cartLines = lines.map((l) => {
-      const sku = engine.skuById.get(String(l.sku ?? l.product_id)) ?? l.sku;
-      return { sku, qty: Math.max(1, Math.round(Number(l.qty) || 0)) };
-    });
-    const order = await engine.launchOrder(customerId, cartLines, date || new Date().toISOString().slice(0, 10), { outstandingDebt });
-    if (order.status === 'blocked_credit_limit') return res.status(409).json(order);
-    const persisted = {
-      ...order,
-      id: orderStore.nextId('ORD'),
-      needsLayoutRevision: hasLayoutErrors,
-      lines: order.lines.map((line, i) => ({
-        ...line,
-        ...(reports[i] ? { imprint: imprintForOrder(reports[i]) } : {}),
-      })),
-    };
-    orderStore.create(persisted);
-    res.status(201).json(persisted);
-  } catch (err) {
-    if (err.status) return res.status(err.status).json({ error: err.message });
-    if (/не найден/.test(err.message)) return res.status(404).json({ error: err.message });
-    console.error('Order launch error:', err);
-    res.status(500).json({ error: 'Order error' });
-  }
-});
-
-// Черновик («Исправить макет»): заказ не оформляется, корзина сохраняется в кабинете —
-// вместе с отчётами проверки, чтобы вернуться к ней после правки макетов.
-app.post('/api/order/draft', async (req, res) => {
-  try {
-    const { customerId, lines, date } = req.body || {};
-    if (!customerId) return res.status(400).json({ error: 'Не задан customerId' });
-    if (!Array.isArray(lines) || !lines.length) {
-      return res.status(400).json({ error: 'Корзина пуста: передайте lines: [{ sku, qty }]' });
-    }
-    const reports = await imprintReports(lines, res);
-    if (!reports) return;
-    const cartLines = lines.map((l) => {
-      const sku = engine.skuById.get(String(l.sku ?? l.product_id)) ?? l.sku;
-      return { sku, qty: Math.max(1, Math.round(Number(l.qty) || 0)) };
-    });
-    const priced = await engine.priceCart(customerId, cartLines, date || new Date().toISOString().slice(0, 10));
-    const draft = {
-      id: orderStore.nextId('DRF'),
-      customerId,
-      status: 'draft',
-      fixedAt: new Date().toISOString(),
-      total: priced.total,
-      needsLayoutRevision: reports.some((r) => r && !r.report.ok),
-      lines: priced.lines.map((pl, i) => ({
-        sku: pl.sku,
-        name: pl.name,
-        qty: pl.qty,
-        unitPrice: pl.unitPrice,
-        total: pl.total,
-        termTitle: pl.applied?.title,
-        document: pl.applied?.document,
-        ...(reports[i] ? { imprint: imprintForOrder(reports[i]) } : {}),
-      })),
-    };
-    orderStore.create(draft);
-    res.status(201).json(draft);
-  } catch (err) {
-    if (err.status) return res.status(err.status).json({ error: err.message });
-    if (/не найден/.test(err.message)) return res.status(404).json({ error: err.message });
-    console.error('Order draft error:', err);
-    res.status(500).json({ error: 'Draft error' });
-  }
-});
-
-// Заказы и черновики клиента — для кабинета: метка «требуется доработка макета»
-// и сохранённые отчёты проверки по строкам.
-app.get('/api/orders', (req, res) => {
-  const { customerId } = req.query;
-  if (!customerId) return res.status(400).json({ error: 'Не задан customerId' });
-  res.json(orderStore.listByCustomer(String(customerId)));
-});
-
-// Ручное вкл/выкл акции — общий слой состояния с админкой песочницы.
+// Ручное вкл/выкл акции — общий слой состояния с админкой песочницы. Это действие
+// сотрудника: когда задан ADMIN_TOKEN, роут пускает только с ним (заголовок x-admin-token).
+// Без переменной (локальный запуск прототипа) роут открыт, как раньше.
 app.get('/api/promos/disabled', async (req, res) => res.json(await engine.getDisabled()));
 app.post('/api/promos/:id/state', async (req, res) => {
+  if (process.env.ADMIN_TOKEN && req.get('x-admin-token') !== process.env.ADMIN_TOKEN) {
+    return res.status(403).json({ error: 'Нужен заголовок x-admin-token' });
+  }
   const { enabled } = req.body || {};
   if (typeof enabled !== 'boolean') return res.status(400).json({ error: 'enabled должен быть boolean' });
   await engine.setPromoEnabled(req.params.id, enabled);
@@ -546,7 +347,9 @@ app.post('/api/promos/:id/state', async (req, res) => {
 
 // API: Автодополнение поиска (ИСПРАВЛЕННАЯ ВЕРСИЯ)
 app.get('/api/autocomplete', async (req, res) => {
-  if (!esClient) return res.status(503).json({ error: 'Автодополнение недоступно: Elasticsearch не настроен' });
+  const { q } = req.query;
+  // Без Elasticsearch — подсказки по каталогу в памяти.
+  if (!esClient) return res.json(catalogFallback.autocomplete(catalogRows(), String(q ?? '')));
   try {
     const { q } = req.query;
     
@@ -593,12 +396,14 @@ app.listen(PORT, async () => {
   } catch (e) {
     console.log('Каталог движка: БД недоступна (' + e.message + '), работаем на JSON-фолбэке');
   }
-  // Справочник техтребований к макетам: таблица layout_specs (автосев из seed при первом
-  // старте), без БД — тот же JSON. Редактирование ТТ — следующий этап.
+  // Модуль проверки макетов — внешний: сайт только спрашивает его по HTTP. Без него
+  // корзина оформляется без макетов, а страница показывает, что модуль не подключён.
+  // Адрес и ключ уже проверены клиентом модуля (layout-client.js) — здесь только-health.
   try {
-    const specs = await layouts.initSpecs();
-    console.log('Техтребования макетов: источник — ' + specs.source + ' (' + specs.byId.size + ' технологий)');
+    const health = layout.configured ? await layout.health() : null;
+    if (health) console.log('Модуль проверки макетов: подключён (хранилище — ' + health.store + ')');
+    else console.log('Модуль проверки макетов: недоступен по LAYOUT_SERVICE_URL — макеты в корзине отключены');
   } catch (e) {
-    console.log('Техтребования макетов: ошибка загрузки — ' + e.message);
+    console.log('Модуль проверки макетов: недоступен (' + e.message + ') — макеты в корзине отключены');
   }
 });

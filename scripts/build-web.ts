@@ -10,7 +10,7 @@ import { buildTermIndex } from '../engine/src/terms.ts';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 
-// Порядок важен: модуль идёт после тех, от кого зависит. types.ts — только типы, его не нужно.
+// Порядок важен: модуль идёт после тех, от кого зависит. Файлы только с типами не нужны.
 const MODULES = ['money', 'terms', 'price', 'order', 'validate'];
 
 export function bundleEngine(): string {
@@ -35,9 +35,10 @@ export function bundleData(): string {
   return JSON.stringify(data).replace(/</g, '\\u003c');
 }
 
-// Модуль проверки макетов (layout/) — как ядро движка, самодостаточным куском:
-// парсер PDF, анализ фактов и сопоставление с ТТ. types.ts — только типы, его не нужно.
-const LAYOUT_MODULES = ['pdf', 'analyze', 'check'];
+// Модуль проверки макетов (layout/) — как ядро движка, самодостаточным куском: парсер PDF,
+// анализ фактов, реестр контрольных параметров, пресеты и сопоставление с ними.
+// Файлы только с типами не входят.
+const LAYOUT_MODULES = ['pdf', 'analyze', 'issues', 'params', 'preset', 'check'];
 
 export function bundleLayout(): string {
   return LAYOUT_MODULES.map((m) => {
@@ -50,20 +51,22 @@ export function bundleLayout(): string {
   }).join('\n');
 }
 
-// Справочник техтребований для страницы проверки макетов: общий блок + все технологии.
+// Предустановленные пресеты техтребований: страница проверки выбирает из них,
+// админка в демо-режиме (без сервиса) начинает с них же.
 export function bundleLayoutSpecs(): string {
-  const specs = JSON.parse(readFileSync(join(root, 'seed/layout-specs.json'), 'utf8'));
-  const data = { specs };
-  return JSON.stringify(data).replace(/</g, '\\u003c');
+  const seed = JSON.parse(readFileSync(join(root, 'seed/layout-presets.json'), 'utf8'));
+  return JSON.stringify({ presets: seed.presets }).replace(/</g, '\\u003c');
 }
 
 // Страница с движком: витрина, админка акций, пресеты механик и настройка акции
 // собираются одинаково: общий движок + данные + палитра + переключатель палитры.
-// Страница проверки макетов — тот же рецепт, но с ядром layout/ и каталогом ТТ.
+// Страницы проверки макета и админки пресетов — тот же рецепт, но с ядром layout/ и сидом пресетов.
+const LAYOUT_PAGES = new Set(['layout.html', 'layout-admin.html']);
+
 export function buildPage(template = 'index.html'): string {
   const tpl = readFileSync(join(root, 'web', template), 'utf8');
   if (!tpl.includes('/*__ENGINE__*/') || !tpl.includes('/*__DATA__*/null')) throw new Error(`В шаблоне ${template} нет меток сборки`);
-  const layoutPage = template === 'layout.html';
+  const layoutPage = LAYOUT_PAGES.has(template);
   const theme = readFileSync(join(root, 'web/theme.css'), 'utf8');
   const palette = readFileSync(join(root, 'web/palette.js'), 'utf8');
   const html = tpl
@@ -101,6 +104,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     ['presets.html', 'presets.html'], // пресеты механик
     ['promo-edit.html', 'promo-edit.html'], // настройка акции
     ['layout.html', 'layout.html'], // проверка макета нанесения
+    ['layout-admin.html', 'layout-admin.html'], // админка пресетов техтребований (модуль проверки макетов)
   ]) {
     const html = buildPage(template);
     writeFileSync(join(root, 'dist', name), html);

@@ -29,7 +29,7 @@ button:hover{border-color:var(--contract)}
 @media(max-width:860px){.cols{grid-template-columns:1fr}}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px 22px}
 .card h2{font-size:20px;margin-bottom:12px}
-.f{display:grid;gap:6px;font-size:13px;color:var(--muted);margin-bottom:14px}
+.f{display:grid;gap:6px;font-size:14px;color:var(--muted);margin-bottom:14px}
 .f select{font:inherit;font-size:16px;min-height:48px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 10px}
 .drop{border:2px dashed var(--line);border-radius:14px;padding:26px 18px;text-align:center;color:var(--muted);cursor:pointer;transition:border-color .15s,background .15s}
 .drop:hover,.drop.over{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 6%,transparent)}
@@ -63,12 +63,14 @@ footer{color:var(--muted);font-size:14px}footer a{color:var(--contract)}
 <body>
 <header class="band"><div class="wrap">
   <h1>Проверка макета нанесения</h1>
-  <p>Загрузите PDF — страница разберёт файл прямо в браузере и сверит его с техническими
-     требованиями gifts.ru по выбранному типу нанесения: шрифты в кривых, цветовая модель,
+  <p>Загрузите PDF — страница разберёт файл прямо в браузере и сверит его с пресетом
+     техтребований gifts.ru по выбранному типу нанесения: шрифты в кривых, цветовая модель,
      разрешение растра, толщины линий, эффекты. Несоответствия — по пунктам, с требованием
-     и фактом. Это же ядро проверяет макеты в корзине и личном кабинете прототипа.</p>
+     и фактом. Это же ядро проверяет макеты в корзине; состав и значения параметров пресета
+     задаются в его админке.</p>
   <div class="ctrl" style="display:flex;gap:12px;flex-wrap:wrap">
     <button class="chip" data-palette-toggle aria-label="Палитра">◍ Пурпурная</button>
+    <button onclick="location.href='layout-admin.html'">Админка пресетов</button>
     <button onclick="location.href='index.html'">Витрина расчёта</button>
     <button onclick="location.href='admin.html'">← К акциям</button>
   </div>
@@ -78,7 +80,7 @@ footer{color:var(--muted);font-size:14px}footer a{color:var(--contract)}
   <div class="cols">
 
     <div class="card">
-      <h2>Макет и технология</h2>
+      <h2>Макет и пресет</h2>
       <label class="f">Тип нанесения
         <select id="tech"></select>
       </label>
@@ -90,7 +92,7 @@ footer{color:var(--muted);font-size:14px}footer a{color:var(--contract)}
       <div class="spec" id="spec"></div>
       <p class="muted" style="margin-top:14px">
         Плотность растра, сумма красок и охранное поле — оценки по содержимому файла (помечены).
-        Выворотка, пересечения элементов и вылеты за линию реза без рендеринга не проверяются —
+        Выворотка, размер элементов и вылеты за линию реза без рендеринга не проверяются —
         эти пункты смотрит технолог.
       </p>
     </div>
@@ -104,7 +106,7 @@ footer{color:var(--muted);font-size:14px}footer a{color:var(--contract)}
 </div></main>
 
 <footer class="band" style="padding-top:0"><div class="wrap">
-  Данные вымышленные. <a href="index.html">Витрина расчёта</a> · <a href="admin.html">Управление акциями</a> · <a href="https://gifts.ru/nanesenie-logotipa/specifications">Техтребования gifts.ru</a> · <a href="https://github.com/WiNick-code/gifts-sandbox">github.com/WiNick-code/gifts-sandbox</a>
+  Данные вымышленные. <a href="index.html">Витрина расчёта</a> · <a href="admin.html">Управление акциями</a> · <a href="layout-admin.html">Админка пресетов</a> · <a href="https://gifts.ru/nanesenie-logotipa/specifications">Техтребования gifts.ru</a> · <a href="https://github.com/WiNick-code/gifts-sandbox">github.com/WiNick-code/gifts-sandbox</a>
 </div></footer>
 
 <script>/*__ENGINE__*/</script>
@@ -112,7 +114,7 @@ footer{color:var(--muted);font-size:14px}footer a{color:var(--contract)}
 <script>
 {
 const DATA = /*__DATA__*/null;
-const specs = DATA.specs; // { common, technologies }
+const presets = DATA.presets; // предустановленные пресеты gifts.ru — те же, что в модуле
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 
@@ -122,9 +124,9 @@ async function browserInflate(data) {
   return new Uint8Array(await new Response(stream).arrayBuffer());
 }
 
-// ---- селектор технологий по группам ----
+// ---- селектор пресетов по группам ----
 const groups = new Map();
-for (const t of specs.technologies) {
+for (const t of presets) {
   if (!groups.has(t.group)) groups.set(t.group, []);
   groups.get(t.group).push(t);
 }
@@ -133,30 +135,27 @@ $('tech').innerHTML = [...groups.entries()].map(([g, list]) =>
   list.map(t => `<option value="${esc(t.id)}">${esc(t.name)} (${esc(t.codes)})</option>`).join('') +
   `</optgroup>`).join('');
 
-const MODELS = {
-  'pantone-c': 'Pantone C', cmyk: 'CMYK', 'cmyk-white': 'CMYK + White',
-  catalog: 'каталог', none: 'цвет — от материала',
-};
-
-// Компактная сводка требований выбранной технологии.
+// Сводка требований выбранного пресета: что проверяется автоматически и что — оценка,
+// плюс число пунктов, которые смотрит технолог.
 function renderSpec() {
-  const t = specs.technologies.find(x => x.id === $('tech').value);
+  const t = presets.find(x => x.id === $('tech').value);
   if (!t) { $('spec').innerHTML = ''; return; }
-  const r = t.requirements;
   const chips = [];
-  const mm = (x) => x == null ? null : `от ${x} мм`;
-  if (r.minLineMm != null) chips.push(`позитивы ${mm(r.minLineMm)}`);
-  if (r.minKnockoutMm != null) chips.push(`выворотка ${mm(r.minKnockoutMm)}`);
-  if (r.minElementMm != null) chips.push(`элементы ${mm(r.minElementMm)}`);
-  if (r.minLetterHeightMm != null) chips.push(`буквы ${mm(r.minLetterHeightMm)}`);
-  if ((r.minRasterDpi ?? specs.common.minRasterDpi) != null) chips.push(`растр от ${r.minRasterDpi ?? specs.common.minRasterDpi} dpi`);
-  if (r.minRasterDensityPct != null) chips.push(`плотность от ${r.minRasterDensityPct}%`);
-  if (r.maxInkSumPct != null) chips.push(`сумма красок ≤ ${r.maxInkSumPct}%`);
-  if (r.maxSpotColors != null) chips.push(`цветов: ${r.maxSpotColors}`);
-  if (r.colorModels?.length) chips.push(r.colorModels.map(m => MODELS[m] ?? m).join(' / '));
-  if (r.guardFieldMm != null) chips.push(`поле ${r.guardFieldMm} мм`);
-  chips.push('PDF, шрифты в кривых');
-  $('spec').innerHTML = chips.map(c => `<span>${esc(c)}</span>`).join('');
+  let manual = 0;
+  for (const p of t.parameters) {
+    if (p.key === 'manual-note') { manual += 1; continue; }
+    const d = PARAMS_BY_KEY.get(p.key);
+    if (!d) continue;
+    if (d.mode === 'manual') { manual += 1; continue; }
+    chips.push(`${describeParameter(p)}${d.mode === 'estimate' ? ' (оценка)' : ''}`);
+  }
+  $('spec').innerHTML = chips.map(c => `<span>${esc(c)}</span>`).join('') +
+    `<span>${manual} ${pluralRu(manual, 'пункт', 'пункта', 'пунктов')} — технолог</span>`;
+}
+
+function pluralRu(n, one, few, many) {
+  const m10 = n % 10, m100 = n % 100;
+  return m10 === 1 && m100 !== 11 ? one : m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20) ? few : many;
 }
 
 // ---- протокол проверки ----
@@ -173,7 +172,7 @@ function renderReport(result, fileName) {
   const errors = issues.filter(i => i.severity === 'error');
   const warnings = issues.filter(i => i.severity === 'warning');
   const manual = issues.filter(i => i.severity === 'manual');
-  const t = specs.technologies.find(x => x.id === $('tech').value);
+  const t = presets.find(x => x.id === $('tech').value);
 
   const head = `<div class="verdict ${ok ? 'v-ok' : 'v-bad'}">${ok
     ? '✓ Макет соответствует требованиям «' + esc(t.name) + '»'
@@ -210,8 +209,8 @@ async function checkFile(file) {
     const header = String.fromCharCode(...bytes.subarray(0, Math.min(1024, bytes.length)));
     if (!header.includes('%PDF-')) throw new Error('Файл не похож на PDF: нет заголовка %PDF');
     const facts = await analyzePdf(bytes, browserInflate);
-    const t = specs.technologies.find(x => x.id === $('tech').value);
-    renderReport(checkLayout(facts, t, specs.common), file.name);
+    const t = presets.find(x => x.id === $('tech').value);
+    renderReport(checkLayout(facts, t), file.name);
   } catch (e) {
     renderReport({ ok: false, issues: [{ id: 'pdf-unreadable', severity: 'error', message: 'Файл не удалось прочитать: ' + e.message }] }, file.name);
   } finally {

@@ -1,41 +1,46 @@
-// Загрузка справочника техтребований с диска (только Node). Ядро проверки от файловой
-// системы не зависит — этот же справочник бэкенд кладёт в БД (там он будет редактируемым
-// на следующем этапе), а сборка демо-страниц встраивает в HTML.
+// Загрузка предустановленных пресетов с диска (только Node). Ядро проверки от файловой
+// системы не зависит — пресеты сервис модуля кладёт в свою БД (автосев недостающих
+// при старте), оттуда их читают корзина и кабинет, а сборка страниц встраивает в HTML
+// для демо-режима без сервиса.
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { LayoutSpec, SpecsCatalog } from './types.ts';
+import type { LayoutPreset } from './types.ts';
+import { validatePreset } from './preset.ts';
+import { PROTOTYPE_METHODS } from './preset.ts';
 
-// Минимальная проверка формы: битый справочник не должен молча работать.
-export function validateSpecs(catalog: SpecsCatalog): void {
-  if (!catalog || !Array.isArray(catalog.technologies) || !catalog.common) {
-    throw new Error('Справочник техтребований повреждён: нет common или technologies');
+export interface PresetsSeed {
+  presets: LayoutPreset[];
+}
+
+// Минимальная проверка формы: битый сид не должен молча работать.
+export function validateSeed(seed: PresetsSeed): void {
+  if (!seed || !Array.isArray(seed.presets) || !seed.presets.length) {
+    throw new Error('Сид пресетов повреждён: нет presets');
   }
   const ids = new Set<string>();
   const methods = new Set<string>();
-  for (const t of catalog.technologies) {
-    if (!t.id || !t.name) throw new Error('Технология без id или имени');
-    if (ids.has(t.id)) throw new Error(`Дубликат id технологии: ${t.id}`);
-    ids.add(t.id);
-    if (!Array.isArray(t.requirements?.colorModels) || !t.requirements.colorModels.length) {
-      throw new Error(`Технология ${t.id}: requirements.colorModels обязателен`);
+  for (const p of seed.presets) {
+    const errors = validatePreset(p);
+    if (errors.length) {
+      throw new Error(`Пресет ${String(p?.id)} не проходит валидацию: ${errors.map((e) => `${e.field}: ${e.message}`).join('; ')}`);
     }
-    if (!Array.isArray(t.notes)) throw new Error(`Технология ${t.id}: notes должен быть массивом`);
-    if (t.prototypeMethod) {
-      if (methods.has(t.prototypeMethod)) {
-        throw new Error(`Метод прототипа ${t.prototypeMethod} назначен двум технологиям`);
+    if (ids.has(p.id)) throw new Error(`Дубликат id пресета: ${p.id}`);
+    ids.add(p.id);
+    if (p.prototypeMethod) {
+      if (methods.has(p.prototypeMethod)) {
+        throw new Error(`Метод калькулятора ${p.prototypeMethod} назначен двум пресетам`);
       }
-      methods.add(t.prototypeMethod);
+      methods.add(p.prototypeMethod);
     }
   }
-  const expected = ['silk', 'laser', 'dtf', 'embroidery'];
-  for (const m of expected) {
-    if (!methods.has(m)) throw new Error(`Методу прототипа ${m} не назначена технология нанесения`);
+  for (const m of PROTOTYPE_METHODS) {
+    if (!methods.has(m)) throw new Error(`Методу калькулятора ${m} не назначен пресет`);
   }
 }
 
-export function loadSpecs(root: string): SpecsCatalog {
-  const catalog = JSON.parse(readFileSync(join(root, 'seed/layout-specs.json'), 'utf8')) as SpecsCatalog;
-  validateSpecs(catalog);
-  return catalog;
+export function loadPresets(root: string): PresetsSeed {
+  const seed = JSON.parse(readFileSync(join(root, 'seed/layout-presets.json'), 'utf8')) as PresetsSeed;
+  validateSeed(seed);
+  return seed;
 }

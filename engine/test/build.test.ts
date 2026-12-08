@@ -1,7 +1,6 @@
 // Демо-страница считает тем же кодом, что и тесты: проверяем, что собранное ядро даёт те же цены.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { inflateSync } from 'node:zlib';
@@ -10,17 +9,25 @@ import { makeBadPdf } from '../../layout/test/make-pdf.ts';
 
 const root = new URL('../..', import.meta.url).pathname;
 
-test('собранное для браузера ядро считает так же, как исходное', () => {
-  const ctx: Record<string, unknown> = {};
-  vm.createContext(ctx);
-  vm.runInContext(`${bundleEngine()}\nthis.api = { priceCart, launchOrder, validateCatalog };`, ctx);
+// Исполняем собранный для браузера бандл как модуль из data:-URL: код тот же, что уходит
+// в демо-страницу, но без запуска гостевого vm-контекста.
+async function importBundle<T>(code: string, names: string): Promise<T> {
+  const url = 'data:text/javascript;base64,' + Buffer.from(`${code}\nexport const api = { ${names} };`, 'utf8').toString('base64');
+  const mod = (await import(url)) as { api: T };
+  return mod.api;
+}
+
+test('собранное для браузера ядро считает так же, как исходное', async () => {
+  const api = await importBundle<{ priceCart: Function; validateCatalog: Function }>(
+    bundleEngine(),
+    'priceCart, launchOrder, validateCatalog',
+  );
   const data = JSON.parse(bundleData());
   const catalog = {
     products: new Map(data.products.map((p: { sku: string }) => [p.sku, p])),
     customers: new Map(data.customers.map((c: { id: string }) => [c.id, c])),
     terms: data.terms,
   };
-  const api = ctx.api as { priceCart: Function; validateCatalog: Function };
   const cart = api.priceCart(catalog, 'C-001', [{ sku: 'NY-01', qty: 10 }, { sku: 'PEN-02', qty: 100 }], '2026-12-01');
   assert.equal(cart.lines[0].unitPrice, 756.5);
   assert.equal(cart.lines[1].unitPrice, 273.6);
@@ -66,7 +73,7 @@ test('страница настройки акции собирается: ко�
 });
 
 test('палитры: три схемы и переключатель встроены во все страницы', () => {
-  for (const tpl of ['index.html', 'admin.html', 'presets.html', 'promo-edit.html']) {
+  for (const tpl of ['index.html', 'admin.html', 'presets.html', 'promo-edit.html', 'layout.html', 'layout-admin.html']) {
     const html = buildPage(tpl);
     assert.ok(html.includes('[data-palette="green"]'), `${tpl}: нет зелёной палитры`);
     assert.ok(html.includes('[data-palette="red"]'), `${tpl}: нет красной палитры`);
@@ -76,39 +83,52 @@ test('палитры: три схемы и переключатель встро
   }
 });
 
-test('страница проверки макета собирается: метки заменены, каталог ТТ встроен', () => {
+test('страница проверки макета собирается: метки заменены, пресеты встроены', () => {
   const html = buildPage('layout.html');
   assert.ok(html.startsWith('<!DOCTYPE html>'));
   assert.ok(!html.includes('/*__ENGINE__*/') && !html.includes('/*__DATA__*/'));
   assert.ok(html.includes('function analyzePdf')); // ядро layout/ развёрнуто
   assert.ok(html.includes('function checkLayout'));
-  assert.ok(html.includes('Шелкография, 1 цвет')); // справочник ТТ встроен
+  assert.ok(html.includes('Шелкография, 1 цвет')); // предустановленные пресеты встроены
   assert.ok(html.includes('data-palette-toggle')); // палитры едины со всеми страницами
   assert.ok(html.includes('Техтребования gifts.ru')); // ссылка на источник требований
+  assert.ok(html.includes('layout-admin.html')); // переход в админку пресетов
+});
+
+test('админка пресетов собирается: реестр параметров, редактор и демо-данные встроены', () => {
+  const html = buildPage('layout-admin.html');
+  assert.ok(html.startsWith('<!DOCTYPE html>'));
+  assert.ok(!html.includes('/*__ENGINE__*/') && !html.includes('/*__DATA__*/'));
+  assert.ok(html.includes('data-zcode-design'));
+  for (const fn of ['function validatePreset', 'function describeParameter', 'function diffParameters', 'function baseParameters']) {
+    assert.ok(html.includes(fn), `нет ${fn}`);
+  }
+  assert.ok(html.includes('const PARAMS'), 'реестр контрольных параметров встроен');
+  assert.ok(html.includes('Контрольные параметры') && html.includes('Новый пресет'));
+  assert.ok(html.includes('Шелкография, 1 цвет')); // демо-режим начинается с предустановленных
+  assert.ok(html.includes('data-palette-toggle'));
 });
 
 test('собранный для браузера чекер макетов считает так же, как исходный модуль', async () => {
-  const ctx: Record<string, unknown> = {};
-  vm.createContext(ctx);
-  vm.runInContext(`${bundleLayout()}\nthis.api = { analyzePdf, checkLayout };`, ctx);
-  const api = ctx.api as { analyzePdf: Function; checkLayout: Function };
+  const api = await importBundle<{ analyzePdf: Function; checkLayout: Function }>(
+    bundleLayout(),
+    'analyzePdf, checkLayout',
+  );
 
-  const specs = JSON.parse(readFileSync(join(root, 'seed/layout-specs.json'), 'utf8'));
-  const sh = specs.technologies.find((t: { id: string }) => t.id === 'SH');
-  assert.ok(sh, 'спецификация SH встроена');
+  const seed = JSON.parse(readFileSync(join(root, 'seed/layout-presets.json'), 'utf8'));
+  const sh = seed.presets.find((t: { id: string }) => t.id === 'SH');
+  assert.ok(sh, 'пресет SH встроен');
 
   const facts = await api.analyzePdf(new Uint8Array(makeBadPdf()), inflateSync);
-  const bundled = api.checkLayout(facts, sh, specs.common);
+  const bundled = api.checkLayout(facts, sh);
   assert.equal(bundled.ok, false);
   assert.ok(bundled.issues.some((i: { id: string }) => i.id === 'fonts-not-curves'));
 
   // Те же пункты, что даёт исходный модуль (импорт исходника — из layout/src).
-  // Array.from: у массива из гостевого vm-контекста другой прототип, deepStrictEqual
-  // различает их даже при одинаковом содержимом — собираем host-массив.
   const { checkLayout: checkSource } = await import('../../layout/src/check.ts');
-  const source = checkSource(facts, sh, specs.common);
+  const source = checkSource(facts, sh);
   assert.deepEqual(
-    Array.from(bundled.issues, (i: { id: string }) => i.id).sort(),
+    bundled.issues.map((i: { id: string }) => i.id).sort(),
     source.issues.map((i) => i.id).sort(),
     'пункты бандла и исходного модуля совпадают',
   );

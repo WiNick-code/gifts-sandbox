@@ -3,14 +3,12 @@ import { useState, useEffect } from 'react';
 import Header from '../../components/Header';
 import { useCart } from '../../context/CartContext';
 import { useCustomer } from '../../context/CustomerContext';
-
-const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
-const CALC = process.env.NEXT_PUBLIC_CALCULATOR_URL || 'http://localhost:8000';
+import { fetchProduct, priceLines, calculateImprint } from '../../lib/api';
 
 // Карточка товара: метод нанесения, тираж, цвета — и цены.
 // Проверка макета по техтребованиям происходит не здесь: клиент прикладывает PDF
-// в корзине (или берёт из кабинета), и модуль layout/ на бэкенде сверяет его
-// с ТТ выбранной технологии. Здесь макет не нужен.
+// в корзине (или берёт из кабинета), и внешний модуль проверки макетов сверяет его
+// с пресетом технологии строки. Здесь макет не нужен.
 export default function ProductPage() {
   const router = useRouter();
   const { id } = router.query;
@@ -34,23 +32,14 @@ export default function ProductPage() {
   useEffect(() => {
     if (!id || loadingProduct) return;
     if (!customerId) { setPriced(null); return; }
-    fetch(API + '/api/cart/price', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        customerId,
-        lines: [{ sku: id, qty: Math.max(1, parseInt(quantity) || 1) }],
-      }),
-    })
-      .then((res) => (res.ok ? res.json() : Promise.reject(new Error('HTTP ' + res.status))))
+    priceLines(customerId, [{ sku: id, qty: Math.max(1, parseInt(quantity) || 1) }])
       .then((data) => setPriced(data && data.lines && data.lines[0] ? data.lines[0] : null))
       .catch(() => setPriced(null));
   }, [id, loadingProduct, customerId, quantity]);
 
   useEffect(() => {
     if (!id) return;
-    fetch(API + '/api/products/' + id)
-      .then(res => res.json())
+    fetchProduct(id)
       .then(data => {
         setProduct(data);
         setLoadingProduct(false);
@@ -62,23 +51,9 @@ export default function ProductPage() {
     if (!id || loadingProduct) return;
 
     const qty = Math.max(1, parseInt(quantity) || 1);
-    const requestBody = {
-      product_id: parseInt(id),
-      print_method: printMethod,
-      quantity: qty,
-      colors: parseInt(colors) || 1
-    };
 
     setIsCalculating(true);
-    fetch(CALC + '/api/calculate', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(requestBody)
-    })
-      .then(res => {
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        return res.json();
-      })
+    calculateImprint({ productId: parseInt(id), method: printMethod, quantity: qty, colors: parseInt(colors) || 1 })
       .then(data => {
         setCalculation(data);
         setIsCalculating(false);
@@ -121,7 +96,7 @@ export default function ProductPage() {
       goods_total: goodsTotal,
       line_total: lineTotal,
       production_days: calculation ? calculation.production_days : 0,
-      layout: null,
+      presetId: null, // технологию (пресет техтребований) подберёт корзина по методу нанесения
     });
     router.push('/cart');
   };
@@ -245,7 +220,7 @@ export default function ProductPage() {
                     Добавить в корзину
                   </button>
                   <p className="text-xs text-gray-500 text-center">
-                    Макет нанесения приложите в корзине — там проверим его по техтребованиям.
+                    Макет нанесения приложите в корзине — там модуль проверки проверит его по техтребованиям.
                   </p>
                 </div>
               )}

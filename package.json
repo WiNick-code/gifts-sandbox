@@ -8,11 +8,13 @@
     "node": ">=22.18"
   },
   "scripts": {
-    "test": "node --test \"engine/test/**/*.test.ts\" \"layout/test/**/*.test.ts\"",
+    "test": "node --test \"engine/test/**/*.test.ts\" \"layout/test/**/*.test.ts\" \"layout-service/test/**/*.test.ts\"",
     "typecheck": "tsc --noEmit",
     "validate": "node scripts/validate.ts",
     "price": "node scripts/price.ts",
-    "build": "node scripts/build-web.ts"
+    "build": "node scripts/build-web.ts",
+    "layout-service": "node layout-service/src/server.ts",
+    "prototype": "node scripts/prototype.ts"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

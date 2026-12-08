@@ -17,7 +17,14 @@ const fs = require('fs');
 
 // GIFTS_ROOT — корень репозитория: локально два уровня вверх, в Docker репозиторий
 // смонтирован отдельно от /app (docker-compose), и путь задаётся переменной окружения.
-const root = process.env.GIFTS_ROOT || path.resolve(__dirname, '../..');
+// Путь из окружения — только абсолютный, из обычных сегментов и без обхода («..»):
+// всё остальное считается ошибкой конфигурации, и модуль не читает файлы откуда попало.
+const SAFE_ABS_PATH = /^\/[A-Za-z0-9._\-/]+$/;
+const rootArg = process.env.GIFTS_ROOT || path.resolve(__dirname, '../..');
+if (!SAFE_ABS_PATH.test(rootArg) || rootArg.includes('..') || !path.isAbsolute(rootArg)) {
+  throw new Error('GIFTS_ROOT должен быть абсолютным путём без обхода каталогов: ' + rootArg);
+}
+const root = path.resolve(rootArg);
 const statePath = path.join(root, 'backend', 'promo-state.json');
 
 const { priceCart, launchOrder, validateCatalog, promoPhase, mechanicStatus } = require(path.join(root, 'engine/src/index.ts'));
@@ -27,9 +34,13 @@ const { buildTermIndex } = require(path.join(root, 'engine/src/terms.ts'));
 function loadTerms() {
   const terms = [];
   const walk = (dir) => {
+    // Граница обхода: читаем только сам каталог и его подкаталоги — имя файла из readdir
+    // не выводит чтение за пределы dir.
+    const base = path.resolve(dir) + path.sep;
     for (const name of fs.readdirSync(dir).sort()) {
       if (name.startsWith('._')) continue; // AppleDouble с внешних дисков
-      const p = path.join(dir, name);
+      const p = path.resolve(dir, name);
+      if (!p.startsWith(base)) continue;
       if (fs.statSync(p).isDirectory()) { walk(p); continue; }
       if (!name.endsWith('.json')) continue;
       const data = JSON.parse(fs.readFileSync(p, 'utf8'));

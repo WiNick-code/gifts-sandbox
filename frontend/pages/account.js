@@ -1,18 +1,23 @@
 import { useState, useEffect, useCallback } from 'react';
+import Link from 'next/link';
 import Header from '../components/Header';
+import IssueList from '../components/IssueList';
 import { useCustomer } from '../context/CustomerContext';
+import { api, fetchLibrary, layoutFileUrl } from '../lib/api';
 
-const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+const MAX_PDF = 25 * 1024 * 1024;
 
 // Личный кабинет клиента.
 //
-// ① Проверка макета: клиент выбирает тип нанесения (полный каталог техтребований gifts.ru),
-//    загружает PDF — модуль layout/ на бэкене разбирает файл и перечисляет несоответствия
-//    по пунктам ТТ. Без визуализации на превью (следующий этап) — списком, по пунктам.
+// ① Проверка макета: клиент выбирает технологию нанесения (активные пресеты внешнего
+//    модуля проверки макетов — каталог gifts.ru и созданные в админке), загружает PDF —
+//    модуль разбирает файл и перечисляет несоответствия по пунктам требований.
 // ② Мои макеты: прошедшие проверку макеты сохраняются в кабинете (с подтверждением)
 //    и используются в корзине. Сохранённый макет неизменяем — допускается только удаление.
-// ③ Мои заказы: оформленные заказы и черновики; метка «требуется доработка макета»
-//    с раскрывающимся списком несоответствий из отчёта, сохранённого вместе с заказом.
+// ③ Корзины без макета: корзины, где макеты не прошли проверку и клиент решил сохранить
+//    корзину без макета, — к ним можно вернуться, исправить макет и проверить его снова.
+// ④ Мои заказы: заказы с макетами и отчётами на момент оформления; метка «требуется
+//    доработка макета» — у оформленных с согласием на доработку.
 
 const fileToBase64 = (file) =>
   new Promise((resolve, reject) => {
@@ -22,68 +27,94 @@ const fileToBase64 = (file) =>
     reader.readAsDataURL(file);
   });
 
-const fmtDate = (iso) => (iso ? new Date(iso).toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' }) : '');
+// Дата фиксации цен в заказе — день (YYYY-MM-DD): время у неё показывать нечего
+const fmtDate = (iso) => {
+  if (!iso) return '';
+  const d = new Date(iso);
+  return /^\d{4}-\d{2}-\d{2}$/.test(iso)
+    ? d.toLocaleDateString('ru-RU', { dateStyle: 'short' })
+    : d.toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' });
+};
 
-const severityLabel = { error: 'несоответствие', warning: 'оценка', manual: 'проверит технолог' };
-
-function IssueList({ issues, openByDefault = false }) {
-  if (!issues?.length) return null;
-  const errors = issues.filter((i) => i.severity === 'error');
-  const warnings = issues.filter((i) => i.severity === 'warning');
-  const manual = issues.filter((i) => i.severity === 'manual');
+// Значки-отметки (вместо пиктограмм-эмодзи): успех и предупреждение.
+function Mark({ kind }) {
+  const ok = kind === 'ok';
   return (
-    <details open={openByDefault} className="mt-2 text-xs border border-gray-200 rounded-lg bg-gray-50">
-      <summary className="cursor-pointer px-3 py-1.5 text-gray-600 select-none">
-        {errors.length > 0 && <span className="text-red-600 font-medium">{errors.length} несоответствий</span>}
-        {errors.length > 0 && warnings.length > 0 && ' · '}
-        {warnings.length > 0 && <span className="text-yellow-700">{warnings.length} оценок</span>}
-        {manual.length > 0 && <span className="text-gray-500"> · {manual.length} пунктов проверит технолог</span>}
-      </summary>
-      <ul className="px-3 pb-2 pt-1 space-y-1.5">
-        {errors.map((i, idx) => (
-          <li key={'e' + idx} className="text-red-700">
-            ⚠️ {i.message}
-            {i.expected && <span className="text-gray-600"> (требование: {i.expected}{i.actual ? `, в макете: ${i.actual}` : ''})</span>}
-          </li>
-        ))}
-        {warnings.map((i, idx) => (
-          <li key={'w' + idx} className="text-yellow-800">💡 {i.message}</li>
-        ))}
-        {manual.map((i, idx) => (
-          <li key={'m' + idx} className="text-gray-500">🔍 {i.message}</li>
-        ))}
-      </ul>
-    </details>
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      className={'inline-block w-4 h-4 mr-1 -mt-0.5 ' + (ok ? 'text-green-600' : 'text-orange-600')}
+      aria-hidden="true"
+    >
+      {ok ? (
+        <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+      ) : (
+        <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+      )}
+    </svg>
   );
 }
 
-// ① Проверка макета: селектор технологии + загрузка PDF → пункты ТТ.
+function ConfirmDialog({ title, text, confirmLabel, onConfirm, onCancel, danger }) {
+  return (
+    <div className="fixed inset-0 bg-black/40 flex items-center justify-center p-4 z-50" role="dialog" aria-modal="true">
+      <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
+        <h3 className="text-lg font-bold text-gray-900">{title}</h3>
+        <p className="text-sm text-gray-600 mt-2">{text}</p>
+        <div className="mt-5 flex gap-3">
+          <button
+            onClick={onCancel}
+            className="flex-1 py-2 rounded-lg border border-gray-300 text-gray-700 font-medium"
+          >
+            Отмена
+          </button>
+          <button
+            onClick={onConfirm}
+            className={'flex-1 py-2 rounded-lg text-white font-medium ' + (danger ? 'bg-red-600 hover:bg-red-700' : 'bg-primary hover:bg-[var(--palette-primary-hover)]')}
+          >
+            {confirmLabel}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ① Проверка макета: селектор технологии + загрузка PDF → пункты требований.
 function LayoutChecker({ customerId, onSaved }) {
-  const [specs, setSpecs] = useState({ technologies: [], common: null });
-  const [techId, setTechId] = useState('');
+  const [presets, setPresets] = useState([]);
+  const [presetId, setPresetId] = useState('');
   const [result, setResult] = useState(null); // { layoutId, fileName, report }
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
-  const [confirmSave, setConfirmSave] = useState(null); // { layoutId, fileName, techName }
+  const [confirmSave, setConfirmSave] = useState(null); // { layoutId, fileName, presetName }
 
   useEffect(() => {
-    fetch(API + '/api/layout/specs')
-      .then((res) => res.json())
+    let alive = true;
+    api('/api/layout/presets')
       .then((data) => {
-        setSpecs({ technologies: data.technologies || [], common: data.common || null });
-        if ((data.technologies || []).length) setTechId((cur) => cur || data.technologies[0].id);
+        if (!alive) return;
+        const list = Array.isArray(data.presets) ? data.presets : [];
+        setPresets(list);
+        setPresetId((cur) => cur || (list[0]?.id ?? ''));
       })
-      .catch(() => setError('Не удалось загрузить каталог техтребований'));
+      .catch((e) => { if (alive) setError('Не удалось загрузить каталог технологий: ' + e.message); });
+    return () => { alive = false; };
   }, []);
 
-  const groups = {};
-  for (const t of specs.technologies) {
-    (groups[t.group] = groups[t.group] || []).push(t);
+  const groups = [];
+  for (const p of presets) {
+    let g = groups.find(([name]) => name === p.preset.group);
+    if (!g) groups.push((g = [p.preset.group, []]));
+    g[1].push(p);
   }
 
   const handleFile = async (file) => {
     if (!file) return;
-    if (file.size > 25 * 1024 * 1024) {
+    if (file.size > MAX_PDF) {
       setError('Файл больше 25 МБ');
       return;
     }
@@ -91,15 +122,12 @@ function LayoutChecker({ customerId, onSaved }) {
     setResult(null);
     setBusy(true);
     try {
-      const pdfBase64 = await fileToBase64(file);
-      const res = await fetch(API + '/api/layout/check', {
+      const data = await api('/api/layout/check', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ pdfBase64, fileName: file.name, techId, customerId }),
+        body: { pdfBase64: await fileToBase64(file), fileName: file.name, presetId, customerId },
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'HTTP ' + res.status);
-      setResult(data);
+      // имя файла — каким его загрузил клиент: тот же файл мог уже лежать в модуле под другим именем
+      setResult({ ...data, fileName: file.name });
     } catch (e) {
       setError(e.message);
     } finally {
@@ -113,13 +141,7 @@ function LayoutChecker({ customerId, onSaved }) {
     setConfirmSave(null);
     if (!target) return;
     try {
-      const res = await fetch(API + '/api/layout/library', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ customerId, layoutId: target.layoutId, techId }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'HTTP ' + res.status);
+      await api('/api/layout/library', { method: 'POST', body: { customerId, layoutId: target.layoutId, presetId, fileName: target.fileName } });
       onSaved();
     } catch (e) {
       setError(e.message);
@@ -132,48 +154,56 @@ function LayoutChecker({ customerId, onSaved }) {
     <section className="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
       <h2 className="text-xl font-bold text-gray-900">Проверка макета нанесения</h2>
       <p className="text-sm text-gray-600 mt-1">
-        Загрузите PDF — сверим с техническими требованиями gifts.ru по выбранному типу нанесения
-        и покажем несоответствия по пунктам.
+        Загрузите PDF — внешний модуль проверки сверит его с техническими требованиями gifts.ru
+        по выбранной технологии и покажет несоответствия по пунктам.
       </p>
 
       <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Тип нанесения</label>
+          <label className="block text-sm font-medium text-gray-700 mb-1" htmlFor="checker-preset">Технология нанесения</label>
           <select
-            value={techId}
-            onChange={(e) => { setTechId(e.target.value); setResult(null); }}
+            id="checker-preset"
+            value={presetId}
+            onChange={(e) => { setPresetId(e.target.value); setResult(null); }}
             className="w-full px-3 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-primary"
           >
-            {Object.entries(groups).map(([group, list]) => (
+            {groups.map(([group, list]) => (
               <optgroup key={group} label={group}>
-                {list.map((t) => (
-                  <option key={t.id} value={t.id}>{t.name} ({t.codes})</option>
+                {list.map((p) => (
+                  <option key={p.id} value={p.id}>{p.preset.name}</option>
                 ))}
               </optgroup>
             ))}
           </select>
         </div>
         <div className="flex items-end">
-          <label className={'w-full py-2.5 rounded-lg font-medium text-center cursor-pointer transition-colors ' +
-            (busy ? 'bg-gray-200 text-gray-400' : 'bg-primary text-white hover:bg-[var(--palette-primary-hover)]')}>
+          <label
+            className={'w-full py-2.5 rounded-lg font-medium text-center cursor-pointer transition-colors ' +
+              (busy ? 'bg-gray-200 text-gray-400' : 'bg-primary text-white hover:bg-[var(--palette-primary-hover)]')}
+          >
             {busy ? 'Проверяем макет…' : 'Загрузить PDF-макет'}
             <input
               type="file"
               accept="application/pdf,.pdf"
               className="hidden"
-              disabled={busy || !techId}
-              onChange={(e) => handleFile(e.target.files?.[0])}
+              disabled={busy || !presetId}
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = '';
+                handleFile(file);
+              }}
             />
           </label>
         </div>
       </div>
 
-      {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
+      {error && <p className="mt-3 text-sm text-red-600" role="alert">{error}</p>}
 
       {report && (
         <div className={'mt-4 p-4 rounded-xl border ' + (report.ok ? 'border-green-200 bg-green-50' : 'border-red-200 bg-red-50')}>
           <p className="font-medium text-gray-900">
-            {report.ok ? '✅ Макет соответствует требованиям «' : '⚠️ Есть несоответствия требованиям «'}{report.techName}»
+            <Mark kind={report.ok ? 'ok' : 'warn'} />
+            {report.ok ? 'Макет соответствует требованиям «' : 'Есть несоответствия требованиям «'}{report.presetName}»
           </p>
           <p className="text-xs text-gray-500 mt-0.5">
             {result.fileName} · проверено {fmtDate(report.checkedAt)}
@@ -181,7 +211,7 @@ function LayoutChecker({ customerId, onSaved }) {
           <IssueList issues={report.issues} openByDefault />
           {report.ok && customerId && (
             <button
-              onClick={() => setConfirmSave({ layoutId: result.layoutId, fileName: result.fileName, techName: report.techName })}
+              onClick={() => setConfirmSave({ layoutId: result.layoutId, fileName: result.fileName, presetName: report.presetName })}
               className="mt-3 px-4 py-2 rounded-lg text-sm font-medium border border-gray-300 text-gray-800 hover:border-primary hover:text-primary"
             >
               Сохранить в кабинет
@@ -197,30 +227,13 @@ function LayoutChecker({ customerId, onSaved }) {
 
       {/* Подтверждение сохранения: макет станет неизменяемым — только удаление */}
       {confirmSave && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
-            <h3 className="text-lg font-bold text-gray-900">Сохранить макет в кабинет?</h3>
-            <p className="text-sm text-gray-600 mt-2">
-              «{confirmSave.fileName}» сохранится как проверенный для «{confirmSave.techName}».
-              Изменить сохранённый макет нельзя — допускается только удаление. Обновлённый файл
-              сохраняется как новый макет.
-            </p>
-            <div className="mt-5 flex gap-3">
-              <button
-                onClick={() => setConfirmSave(null)}
-                className="flex-1 py-2 rounded-lg border border-gray-300 text-gray-700 font-medium"
-              >
-                Отмена
-              </button>
-              <button
-                onClick={doSave}
-                className="flex-1 py-2 rounded-lg bg-primary text-white font-medium hover:bg-[var(--palette-primary-hover)]"
-              >
-                Сохранить
-              </button>
-            </div>
-          </div>
-        </div>
+        <ConfirmDialog
+          title="Сохранить макет в кабинет?"
+          text={`«${confirmSave.fileName}» сохранится как проверенный для «${confirmSave.presetName}». Изменить сохранённый макет нельзя — допускается только удаление. Обновлённый файл сохраняется как новый макет.`}
+          confirmLabel="Сохранить"
+          onConfirm={doSave}
+          onCancel={() => setConfirmSave(null)}
+        />
       )}
     </section>
   );
@@ -236,12 +249,8 @@ function SavedLayouts({ customerId, items, refresh }) {
     setConfirmDelete(null);
     if (!target) return;
     try {
-      const res = await fetch(
-        `${API}/api/layout/library?customerId=${encodeURIComponent(customerId)}&layoutId=${encodeURIComponent(target.layoutId)}&techId=${encodeURIComponent(target.techId)}`,
-        { method: 'DELETE' }
-      );
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'HTTP ' + res.status);
+      await api('/api/layout/library?customerId=' + encodeURIComponent(customerId) +
+        '&layoutId=' + encodeURIComponent(target.layoutId) + '&presetId=' + encodeURIComponent(target.presetId), { method: 'DELETE' });
       refresh();
     } catch (e) {
       setError(e.message);
@@ -256,7 +265,7 @@ function SavedLayouts({ customerId, items, refresh }) {
         изменить нельзя — только удалить.
       </p>
 
-      {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
+      {error && <p className="mt-3 text-sm text-red-600" role="alert">{error}</p>}
 
       {items.length === 0 ? (
         <p className="text-sm text-gray-500 mt-4">
@@ -265,12 +274,12 @@ function SavedLayouts({ customerId, items, refresh }) {
       ) : (
         <ul className="mt-4 divide-y divide-gray-100">
           {items.map((l) => (
-            <li key={l.layoutId + l.techId} className="py-3 flex items-center justify-between gap-3">
+            <li key={l.layoutId + l.presetId} className="py-3 flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-sm font-medium text-gray-900 truncate">{l.fileName}</p>
                 <p className="text-xs text-gray-500">
-                  {l.techName} · сохранён {fmtDate(l.savedAt)}
-                  {l.ok === true && <span className="text-green-700"> · проверку прошёл</span>}
+                  {l.presetName} · сохранён {fmtDate(l.savedAt)}
+                  <span className="text-green-700"> · проверку прошёл</span>
                 </p>
               </div>
               <button
@@ -285,46 +294,118 @@ function SavedLayouts({ customerId, items, refresh }) {
       )}
 
       {confirmDelete && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
-            <h3 className="text-lg font-bold text-gray-900">Удалить макет из кабинета?</h3>
-            <p className="text-sm text-gray-600 mt-2">
-              «{confirmDelete.fileName}» ({confirmDelete.techName}) пропадёт из списка.
-              Уже оформленные заказы сохранят свои копии и отчёты проверки.
-            </p>
-            <div className="mt-5 flex gap-3">
-              <button
-                onClick={() => setConfirmDelete(null)}
-                className="flex-1 py-2 rounded-lg border border-gray-300 text-gray-700 font-medium"
-              >
-                Отмена
-              </button>
-              <button
-                onClick={doDelete}
-                className="flex-1 py-2 rounded-lg bg-red-600 text-white font-medium hover:bg-red-700"
-              >
-                Удалить
-              </button>
-            </div>
-          </div>
-        </div>
+        <ConfirmDialog
+          title="Удалить макет из кабинета?"
+          text={`«${confirmDelete.fileName}» (${confirmDelete.presetName}) пропадёт из списка. Уже оформленные заказы сохранят свои макеты и отчёты проверки.`}
+          confirmLabel="Удалить"
+          danger
+          onConfirm={doDelete}
+          onCancel={() => setConfirmDelete(null)}
+        />
       )}
     </section>
   );
 }
 
-// ③ Мои заказы: оформленные заказы и черновики; отчёты проверки сохранены вместе с заказом.
+// ③ Корзины без макета: сохранены решением «Сохранить корзину без макета».
+function SavedCarts({ customerId }) {
+  const [carts, setCarts] = useState([]);
+  const [loaded, setLoaded] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(null);
+  const [error, setError] = useState(null);
+
+  const refresh = useCallback(() => {
+    if (!customerId) { setCarts([]); setLoaded(true); return; }
+    let alive = true;
+    api('/api/carts/saved?customerId=' + encodeURIComponent(customerId))
+      .then((list) => { if (alive) setCarts(Array.isArray(list) ? list : []); })
+      .catch(() => { if (alive) setCarts([]); })
+      .finally(() => { if (alive) setLoaded(true); });
+    return () => { alive = false; };
+  }, [customerId]);
+
+  useEffect(refresh, [refresh]);
+
+  const doDelete = async () => {
+    const target = confirmDelete;
+    setConfirmDelete(null);
+    if (!target) return;
+    try {
+      await api('/api/carts/saved/' + encodeURIComponent(target.id) + '?customerId=' + encodeURIComponent(customerId), { method: 'DELETE' });
+      refresh();
+    } catch (e) {
+      setError(e.message);
+    }
+  };
+
+  if (!loaded) return <section className="text-sm text-gray-500">Загружаем корзины…</section>;
+  if (!carts.length && !error) return null;
+
+  return (
+    <section className="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+      <h2 className="text-xl font-bold text-gray-900">Корзины без макета</h2>
+      <p className="text-sm text-gray-600 mt-1">
+        Макеты в этих корзинах не прошли проверку, и вы решили сохранить корзину без макета.
+        Вернитесь в корзину, исправьте макет — проверка запустится заново.
+      </p>
+      {error && <p className="mt-3 text-sm text-red-600" role="alert">{error}</p>}
+      <ul className="mt-4 space-y-3">
+        {carts.map((c) => (
+          <li key={c.id} className="border border-gray-200 rounded-xl p-4 flex flex-wrap items-center gap-3">
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-medium text-gray-900">
+                <span className="font-mono">{c.id}</span>
+                <span className="ml-2 text-xs px-2 py-0.5 rounded-full font-semibold bg-gray-100 text-gray-700">
+                  без макета
+                </span>
+              </p>
+              <p className="text-xs text-gray-500 mt-0.5">
+                Сохранена {fmtDate(c.savedAt)} · позиций: {c.lines?.length ?? 0}
+                {c.iteration > 1 && ` · проверка макетов: попытка ${c.iteration}`}
+              </p>
+            </div>
+            <Link
+              href={'/cart?resume=' + encodeURIComponent(c.id)}
+              className="px-3 py-1.5 rounded-lg text-xs font-medium bg-primary text-white hover:bg-[var(--palette-primary-hover)]"
+            >
+              Продолжить в корзине
+            </Link>
+            <button onClick={() => setConfirmDelete(c)} className="text-xs text-red-600 hover:underline">
+              Удалить
+            </button>
+          </li>
+        ))}
+      </ul>
+
+      {confirmDelete && (
+        <ConfirmDialog
+          title="Удалить сохранённую корзину?"
+          text={`Корзина ${confirmDelete.id} (${confirmDelete.lines?.length ?? 0} позиций) будет удалена без возможности вернуться к ней.`}
+          confirmLabel="Удалить"
+          danger
+          onConfirm={doDelete}
+          onCancel={() => setConfirmDelete(null)}
+        />
+      )}
+    </section>
+  );
+}
+
+// ④ Мои заказы: макеты и отчёты проверки сохранены вместе с заказом.
+const ORDER_STATUS = { launched: 'запущен', awaiting_prepayment: 'ожидает предоплаты' };
+
 function OrderList({ customerId }) {
   const [orders, setOrders] = useState([]);
   const [loaded, setLoaded] = useState(false);
 
   const refresh = useCallback(() => {
     if (!customerId) { setOrders([]); setLoaded(true); return; }
-    fetch(`${API}/api/orders?customerId=${encodeURIComponent(customerId)}`)
-      .then((res) => res.json())
-      .then((list) => setOrders(Array.isArray(list) ? list : []))
-      .catch(() => setOrders([]))
-      .finally(() => setLoaded(true));
+    let alive = true;
+    api('/api/orders?customerId=' + encodeURIComponent(customerId))
+      .then((list) => { if (alive) setOrders(Array.isArray(list) ? list : []); })
+      .catch(() => { if (alive) setOrders([]); })
+      .finally(() => { if (alive) setLoaded(true); });
+    return () => { alive = false; };
   }, [customerId]);
 
   useEffect(refresh, [refresh]);
@@ -346,13 +427,12 @@ function OrderList({ customerId }) {
             <li key={o.id} className="border border-gray-200 rounded-xl p-4">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-mono text-sm text-gray-900">{o.id}</span>
-                <span className={'text-xs px-2 py-0.5 rounded-full font-semibold ' +
-                  (o.status === 'draft' ? 'bg-gray-100 text-gray-700' : 'bg-green-50 text-green-700')}>
-                  {o.status === 'draft' ? 'черновик' : 'заказ'}
+                <span className="text-xs px-2 py-0.5 rounded-full font-semibold bg-green-50 text-green-700">
+                  {ORDER_STATUS[o.status] ?? 'заказ'}
                 </span>
-                {o.status !== 'draft' && o.needsLayoutRevision && (
+                {o.needsLayoutRevision && (
                   <span className="text-xs px-2 py-0.5 rounded-full font-semibold bg-orange-50 text-orange-700 border border-orange-200">
-                    ⚠️ Требуется доработка макета
+                    <Mark kind="warn" />Требуется доработка макета
                   </span>
                 )}
                 <span className="text-xs text-gray-500 ml-auto">{fmtDate(o.fixedAt)}</span>
@@ -360,15 +440,26 @@ function OrderList({ customerId }) {
               <p className="text-sm text-gray-700 mt-1">
                 Итого: <span className="font-medium">{Number(o.total || 0).toLocaleString('ru-RU')} ₽</span>
               </p>
-              {o.lines?.length > 0 && (
+              {o.revisionAgreement && (
+                <p className="text-xs text-gray-500 mt-0.5">
+                  Оформлен с согласием на условия доработки макета (версия {o.revisionAgreement.termsVersion},
+                  {fmtDate(o.revisionAgreement.agreedAt)}): дизайнеры поставщика исправят макеты.
+                </p>
+              )}
+              {o.lines?.length > 0 && o.lines.some((l) => l.imprint) && (
                 <ul className="mt-2 space-y-2">
                   {o.lines.filter((l) => l.imprint).map((l, idx) => (
                     <li key={idx} className="text-xs text-gray-600">
-                      <span className="font-medium text-gray-800">{l.name}</span> — {l.imprint.techName}
-                      {' '}· макет: {l.imprint.fileName}
-                      {!l.imprint.report?.ok && (
-                        <IssueList issues={l.imprint.report?.issues || []} openByDefault={o.status === 'draft'} />
+                      {/* заказы прежнего хранилища (до модуля) жили без пресета; их файлы модуль не отдаёт */}
+                      <span className="font-medium text-gray-800">{l.name}</span>
+                      {l.imprint.presetName && <> — {l.imprint.presetName}</>}
+                      {' '}· макет: {l.imprint.fileName}{' '}
+                      {l.imprint.presetId && (
+                        <a href={layoutFileUrl(l.imprint.layoutId)} target="_blank" rel="noreferrer" className="text-primary hover:underline">
+                          открыть PDF
+                        </a>
                       )}
+                      {l.imprint.report?.ok === false && <IssueList issues={l.imprint.report?.issues || []} />}
                     </li>
                   ))}
                 </ul>
@@ -387,10 +478,11 @@ export default function AccountPage() {
 
   const refreshLibrary = useCallback(() => {
     if (!customerId) { setLibrary([]); return; }
-    fetch(`${API}/api/layout/library?customerId=${encodeURIComponent(customerId)}`)
-      .then((res) => res.json())
-      .then((list) => setLibrary(Array.isArray(list) ? list : []))
-      .catch(() => setLibrary([]));
+    let alive = true;
+    fetchLibrary(customerId)
+      .then((list) => { if (alive) setLibrary(list); })
+      .catch(() => { if (alive) setLibrary([]); });
+    return () => { alive = false; };
   }, [customerId]);
 
   useEffect(refreshLibrary, [refreshLibrary]);
@@ -409,12 +501,13 @@ export default function AccountPage() {
       <main className="max-w-4xl mx-auto px-4 py-8 space-y-6">
         {!customerId && (
           <p className="text-sm text-blue-700 bg-blue-50 border border-blue-200 rounded-lg px-4 py-3">
-            Выберите клиента в шапке — кабинет показывает его макеты и заказы.
+            Выберите клиента в шапке — кабинет показывает его макеты, корзины и заказы.
           </p>
         )}
 
         <LayoutChecker customerId={customerId} onSaved={refreshLibrary} />
         <SavedLayouts customerId={customerId} items={library} refresh={refreshLibrary} />
+        <SavedCarts customerId={customerId} />
         <OrderList customerId={customerId} />
       </main>
     </div>

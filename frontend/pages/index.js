@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
 import Header from '../components/Header';
+import { fetchCategories, fetchAutocomplete } from '../lib/api';
 
 export default function Home() {
   const router = useRouter();
@@ -12,9 +13,8 @@ export default function Home() {
   const [showSuggestions, setShowSuggestions] = useState(false);
 
   useEffect(() => {
-    fetch(process.env.NEXT_PUBLIC_API_URL + '/api/categories')
-      .then(res => res.json())
-      .then(data => {
+    fetchCategories()
+      .then((data) => {
         setCategories(Array.isArray(data) ? data : []);
         setLoading(false);
       })
@@ -35,10 +35,7 @@ export default function Home() {
 
     if (value.length >= 2) {
       try {
-        const response = await fetch(
-          process.env.NEXT_PUBLIC_API_URL + '/api/autocomplete?q=' + encodeURIComponent(value)
-        );
-        const data = await response.json();
+        const data = await fetchAutocomplete(value);
         setSuggestions(Array.isArray(data) ? data : []);
         setShowSuggestions(true);
       } catch (err) {

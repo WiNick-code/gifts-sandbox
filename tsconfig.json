@@ -11,5 +11,5 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["engine", "scripts", "layout"]
+  "include": ["engine", "scripts", "layout", "layout-service"]
 }

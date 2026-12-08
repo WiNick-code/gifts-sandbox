@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="ru" data-zcode-design>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Пресеты техтребований — модуль проверки макетов</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;600;700&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="theme.css">
+<style>
+/* VOICE: рабочее место технолога — спокойный контроль над требованиями, без пафоса.
+   IDEA: «паспорт технологии»: слева пресет с контрольными параметрами и их значениями,
+   справа — испытательный стол: любой PDF проверяется черновиком ещё до сохранения. */
+:root{
+  --font-display:"Red Hat Display",system-ui,sans-serif;
+  --font-body:"Red Hat Text",system-ui,sans-serif;
+  --radius:14px; --radius-s:8px; --gap:24px; --pad:clamp(16px,2.2vw,24px); --control:44px;
+  /* Текст на залитом акцентом: в тёмной схеме акцент светлый (розовый, салатовый), и на нём
+     читается тёмный текст; в светлой — белый. Заливка — акцент темы, для зелёной гаммы чуть темнее. */
+  --on-accent:light-dark(#fff,#14040b);
+  --accent-fill:var(--accent);
+}
+:root[data-palette=green]{--accent-fill:color-mix(in srgb,var(--accent) 86%,#000)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--font-body);overflow-x:clip}
+h1,h2,h3{font-family:var(--font-display);font-weight:700;line-height:1.08;text-wrap:balance;margin:0}
+h1{font-size:clamp(28px,4vw,42px);letter-spacing:-.02em}
+h2{font-size:22px;letter-spacing:-.01em}
+h3{font-size:17px}
+.band{padding:clamp(24px,4vw,48px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{background:var(--band);color:#fff;padding-bottom:clamp(20px,3vw,32px)}
+.eyebrow{font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#c5cfe8;margin:0 0 10px}
+header .lead{color:#c5cfe8;max-width:72ch;margin:12px 0 22px}
+.ctrl{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center}
+button{font:inherit;font-weight:600;min-height:var(--control);border-radius:var(--radius-s);border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:8px 14px;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+button:hover{border-color:var(--contract)}
+button:disabled{opacity:.55;cursor:not-allowed}
+.primary{background:var(--accent-fill);border-color:var(--accent-fill);color:var(--on-accent)}
+.primary:hover{filter:brightness(1.08);border-color:var(--accent)}
+.ghost{background:transparent}
+.danger{color:var(--off);border-color:color-mix(in srgb,var(--off) 45%,var(--line))}
+.sm{min-height:36px;padding:4px 12px;font-size:14px}
+.chip{color:#fff;border-color:color-mix(in srgb,#fff 25%,transparent);background:transparent;font-weight:500}
+.ic{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.ic-s{width:14px;height:14px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.tabs{display:inline-flex;background:color-mix(in srgb,#fff 10%,transparent);border-radius:999px;padding:4px;margin-right:auto}
+.tabs a{color:#c5cfe8;text-decoration:none;font-weight:600;font-size:14px;padding:8px 16px;border-radius:999px}
+.tabs a[aria-current=page]{background:#fff;color:#0b1f4b}
+.conn{background:transparent;border-color:color-mix(in srgb,#fff 25%,transparent);color:#fff;font-weight:500}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--ok);flex-shrink:0}
+.dot[data-tone=warn]{background:var(--plan)}.dot[data-tone=muted]{background:#9ba7c5}.dot[data-tone=off]{background:var(--off)}
+main{min-height:60vh}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:var(--pad)}
+.muted{color:var(--muted);font-size:14px}
+.small{font-size:14px;letter-spacing:.01em;color:var(--muted)}
+.empty{padding:40px 16px;text-align:center;color:var(--muted)}
+.empty h3{color:var(--ink);margin-bottom:6px}
+/* список */
+.toolbar{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center;margin-bottom:14px}
+.search{position:relative;flex:1 1 260px;max-width:440px;display:block}
+.search .ic{position:absolute;left:12px;top:50%;translate:0 -50%;color:var(--muted);pointer-events:none}
+.search input{width:100%;padding-left:40px}
+input,select,textarea{font:inherit;font-size:16px;min-height:var(--control);border-radius:var(--radius-s);border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 10px}
+::placeholder{color:var(--muted);opacity:1}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:4px;background:var(--panel)}
+.seg button{min-height:36px;border:0;background:transparent;border-radius:999px;padding:4px 14px;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--accent-fill);color:var(--on-accent)}
+.counts{font-size:14px;color:var(--muted);margin:0 0 12px}
+.counts b{color:var(--ink);font-weight:600}
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line);padding:10px 8px;white-space:nowrap}
+td{border-bottom:1px solid var(--line);padding:14px 8px;vertical-align:top}
+tr:last-child td{border-bottom:0}
+tr.off td{color:var(--muted)}
+.nm{font-weight:600;font-size:15px}
+.code{font-size:13px;color:var(--muted);margin-top:2px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;max-width:460px}
+.chips span{background:var(--track);border-radius:999px;padding:3px 10px;white-space:nowrap;font-size:13px}
+.chips span.more{color:var(--muted)}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;letter-spacing:.02em;border-radius:999px;padding:2px 10px;white-space:nowrap}
+.t-active{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.t-archived{background:var(--track);color:var(--muted)}
+.t-auto{background:color-mix(in srgb,var(--contract) 14%,transparent);color:var(--contract)}
+.t-estimate{background:color-mix(in srgb,var(--plan) 20%,transparent);color:var(--plan)}
+.t-manual{background:var(--track);color:var(--muted)}
+.act{display:flex;gap:6px;flex-wrap:wrap}
+.act button{min-height:36px;padding:4px 12px;font-size:14px}
+/* редактор */
+.crumb{display:inline-flex;align-items:center;gap:6px;color:var(--muted);text-decoration:none;font-size:14px;margin-bottom:10px;min-height:var(--control)}
+.crumb:hover{color:var(--ink)}
+.crumb .ic{rotate:180deg}
+.head{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 16px;margin-bottom:4px}
+.head .ver{color:var(--muted);font-size:14px}
+.edit{display:grid;gap:var(--gap);grid-template-columns:minmax(0,7fr) minmax(320px,5fr);align-items:start;margin-top:18px}
+@media(max-width:960px){.edit,.terms{grid-template-columns:1fr!important}}
+.col{display:grid;gap:16px;min-width:0}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px;margin-top:12px}
+@media(max-width:620px){.fields{grid-template-columns:1fr}}
+.field{display:grid;gap:4px;font-size:13px;color:var(--muted);min-width:0}
+.field.wide{grid-column:1/-1}
+.field b{font-weight:600;color:var(--ink);font-size:14px}
+.field input,.field select,.field textarea{width:100%}
+.field textarea{min-height:84px;resize:vertical}
+.field input:disabled{background:var(--track);color:var(--muted)}
+.err{color:var(--off);font-size:13px;display:inline-flex;gap:6px;align-items:flex-start}
+[aria-invalid=true]{border-color:var(--off)}
+.sec-h{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-bottom:10px}
+.sec-h h2{margin-right:auto}
+.add{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.add .field{flex:1 1 240px}
+.add button{align-self:end}
+details.adv{border:1px solid var(--line);border-radius:var(--radius-s);padding:0 14px;margin-top:14px}
+details.adv summary{cursor:pointer;font-weight:600;font-size:14px;padding:12px 0;min-height:44px}
+details.adv .field{margin-bottom:14px}
+/* строка контрольного параметра */
+.param{border:1px solid var(--line);border-radius:var(--radius-s);padding:12px 14px;display:grid;grid-template-columns:minmax(170px,1.15fr) minmax(150px,1fr) minmax(120px,auto) auto;gap:10px 14px;align-items:center}
+.param+.param{margin-top:8px}
+.param[data-flash]{animation:flash 1.2s ease-out}
+@keyframes flash{0%{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 55%,transparent)}100%{box-shadow:0 0 0 3px transparent}}
+@media(max-width:720px){.param{grid-template-columns:1fr 1fr}.param .p-t,.param .hint{grid-column:1/-1}}
+.param .p-t{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;min-width:0}
+.param .p-t b{font-weight:600;font-size:15px}
+.param .hint{grid-column:1/-1;font-size:14px;color:var(--muted);margin:0}
+.num{display:flex;align-items:center;gap:8px}
+.num input{width:110px}
+.num span{color:var(--muted);font-size:14px}
+.opts{display:flex;flex-wrap:wrap;gap:4px 14px}
+.opts label{display:inline-flex;align-items:center;gap:6px;font-size:14px;color:var(--ink);min-height:32px}
+.opts input{min-height:0;width:18px;height:18px;margin:0;accent-color:var(--accent)}
+.sev select{font-size:14px;min-height:40px;width:100%}
+.sev-fixed{font-size:13px;color:var(--muted);white-space:nowrap}
+.icon-btn{min-height:40px;width:40px;justify-content:center;padding:0;color:var(--muted)}
+.icon-btn:hover{color:var(--off);border-color:color-mix(in srgb,var(--off) 45%,var(--line))}
+/* испытательный стол */
+.aside{position:sticky;top:16px;display:grid;gap:16px}
+.drop{border:2px dashed var(--line);border-radius:var(--radius-s);padding:18px 14px;text-align:center;color:var(--muted);cursor:pointer;transition:border-color .15s,background .15s;display:block}
+.drop:hover,.drop.over{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 6%,transparent)}
+.drop input{display:none}
+.drop b{color:var(--ink);font-weight:600}
+.verdict{border-radius:var(--radius-s);padding:12px 14px;font-weight:600;display:flex;gap:10px;align-items:flex-start;margin-top:12px}
+.v-ok{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok);border:1px solid color-mix(in srgb,var(--ok) 30%,transparent)}
+.v-bad{background:color-mix(in srgb,var(--off) 12%,transparent);color:var(--off);border:1px solid color-mix(in srgb,var(--off) 30%,transparent)}
+.verdict .sub{display:block;font-weight:400;font-size:13px;margin-top:2px;color:var(--ink)}
+.cmp{font-size:13px;color:var(--muted);margin:10px 0 0}
+.cmp b{color:var(--ink);font-weight:600}
+.issues{display:grid;gap:6px;margin-top:10px;max-height:380px;overflow:auto}
+.issue{display:grid;grid-template-columns:16px 1fr;gap:8px;text-align:left;border:1px solid var(--line);border-radius:var(--radius-s);padding:8px 10px;font-size:14px;font-weight:400;min-height:0;color:var(--ink);background:var(--panel);align-items:start}
+.issue:hover{border-color:var(--contract)}
+.issue .mark{margin-top:3px}
+.i-error{border-color:color-mix(in srgb,var(--off) 35%,transparent)}.i-error .mark{color:var(--off)}
+.i-warning .mark{color:var(--plan)}.i-manual .mark{color:var(--muted)}
+.issue .req{color:var(--muted);font-size:13px}
+.savebox{display:grid;gap:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row .primary{flex:1 1 160px;justify-content:center}
+/* история */
+.ver{border:1px solid var(--line);border-radius:var(--radius-s);padding:14px 16px;margin-top:10px}
+.ver.current{border-color:color-mix(in srgb,var(--ok) 50%,var(--line))}
+.ver-h{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}
+.ver-h b{font-family:var(--font-display);font-size:17px}
+.ver-h .when{color:var(--muted);font-size:13px}
+.ver-h button{margin-left:auto}
+.diff{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px;font-size:14px}
+.diff li{display:grid;grid-template-columns:96px 1fr;gap:10px;align-items:baseline}
+.diff .k{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+.k-add{color:var(--ok)}.k-del{color:var(--off)}.k-chg{color:var(--plan)}
+.strike{color:var(--muted);text-decoration:line-through}
+/* условия доработки */
+.terms{display:grid;gap:var(--gap);grid-template-columns:minmax(0,7fr) minmax(300px,5fr);align-items:start;margin-top:18px}
+.terms textarea{min-height:260px;line-height:1.6}
+.quote{border:1px solid var(--line);border-radius:var(--radius-s);padding:14px 16px;font-size:14px;white-space:pre-wrap;max-height:300px;overflow:auto;background:var(--bg);margin:0}
+.consent{display:flex;gap:10px;align-items:flex-start;margin-top:12px;padding:12px;border-radius:var(--radius-s);border:1px solid var(--line);font-size:14px}
+.consent input{min-height:0;width:20px;height:20px;margin:2px 0 0;accent-color:var(--accent)}
+/* сообщения */
+.banner{display:flex;gap:10px;align-items:flex-start;border-radius:var(--radius-s);padding:12px 14px;font-size:14px;margin-bottom:14px;border:1px solid var(--line)}
+.banner .ic{margin-top:2px}
+.b-info{background:color-mix(in srgb,var(--contract) 8%,transparent)}
+.b-error{background:color-mix(in srgb,var(--off) 10%,transparent);border-color:color-mix(in srgb,var(--off) 40%,transparent);color:var(--ink)}
+.b-error .ic{color:var(--off)}
+#toast{position:fixed;left:50%;bottom:24px;translate:-50% 0;background:var(--band);color:#fff;padding:12px 18px;border-radius:999px;font-size:14px;font-weight:600;display:none;z-index:20;max-width:92vw}
+#toast.show{display:inline-flex;gap:8px;align-items:center}
+dialog{border:1px solid var(--line);border-radius:var(--radius);padding:0;max-width:520px;width:min(520px,94vw);background:var(--panel);color:var(--ink)}
+dialog::backdrop{background:rgb(7 15 38 / .55)}
+.dlg{padding:24px;display:grid;gap:14px}
+.dlg h2{font-size:20px}
+.dlg p{color:var(--muted);font-size:14px;margin:0}
+.dlg .act{justify-content:flex-end;margin-top:4px}
+footer{color:var(--muted);font-size:14px}
+footer a{color:var(--contract)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg style="display:none" aria-hidden="true">
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L18.5 9.5a2.1 2.1 0 0 0-3-3L5 17v3z"/></symbol>
+  <symbol id="i-hist" viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1M3.5 4v4.5H8M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M4 7h16M4.5 7v12h15V7M3.5 4h17v3h-17zM10 11h4"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 1 2.6 6.1M3.5 20v-4.5H9"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14M9.5 7V4.5h5V7M7 7l1 13h8l1-13M10 11v5M14 11v5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4l9 16H3zM12 10v4.5M12 17.5v.01"/></symbol>
+  <symbol id="i-dot" viewBox="0 0 24 24"><path d="M12 5a7 7 0 1 0 0 14 7 7 0 0 0 0-14z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5L21 21"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+  <symbol id="i-off" viewBox="0 0 24 24"><path d="M5 5l14 14M12 4a8 8 0 0 1 8 8M4 12a8 8 0 0 1 8-8M12 20a8 8 0 0 0 8-8M4 12"/></symbol>
+</svg>
+
+<header class="band"><div class="wrap">
+  <p class="eyebrow">Модуль проверки макетов</p>
+  <h1>Пресеты техтребований</h1>
+  <p class="lead">Пресет — набор контрольных параметров со значениями: по ним модуль проверяет PDF-макеты
+     в корзине. Создавайте новые технологии нанесения и правьте существующие. Любая правка
+     сохраняется новой версией — заказы остаются с той версией, по которой их проверяли.</p>
+  <div class="ctrl">
+    <button class="primary" data-go="#/new"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Новый пресет</button>
+    <nav class="tabs" aria-label="Разделы">
+      <a href="#/" data-tab="list">Пресеты</a>
+      <a href="#/terms" data-tab="terms">Условия доработки</a>
+    </nav>
+    <button class="conn" id="conn" title="Откуда берутся данные и как подключить модуль"><span class="dot" id="connDot" data-tone="muted"></span><span id="connText">Подключение…</span></button>
+    <button class="chip" data-palette-toggle aria-label="Палитра">◍ Пурпурная</button>
+  </div>
+</div></header>
+
+<main class="band"><div class="wrap">
+  <div id="view"><p class="muted">Загружаем пресеты…</p></div>
+</div></main>
+
+<footer class="band" style="padding-top:0"><div class="wrap">
+  Данные вымышленные. <a href="layout.html">Проверка макета</a> · <a href="index.html">Витрина расчёта</a> · <a href="admin.html">Управление акциями</a>
+</div></footer>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<dialog id="connDlg" aria-labelledby="connTitle">
+  <form class="dlg" method="dialog" onsubmit="return false">
+    <h2 id="connTitle">Подключение к модулю</h2>
+    <p>Админка работает с сервисом модуля: пресеты и их версии хранятся в PostgreSQL
+       (или в файле при локальном запуске). Без сервиса страница открывается в демо-режиме —
+       изменения живут только в этом браузере.</p>
+    <label class="field">Адрес модуля
+      <input id="cUrl" type="url" placeholder="http://localhost:3002" autocomplete="url">
+      <span class="small">Пусто — тот же адрес, с которого открыта страница.</span>
+    </label>
+    <label class="field">Ключ администратора
+      <input id="cKey" type="password" autocomplete="off" placeholder="LAYOUT_ADMIN_KEY">
+      <span class="small">Нужен, только если модуль запущен с ключами доступа.</span>
+    </label>
+    <p class="err" id="cErr" role="alert"></p>
+    <div class="act row" style="justify-content:flex-end">
+      <button type="button" class="ghost" id="cReset">Сбросить демо-данные</button>
+      <button type="button" class="ghost" data-close>Отмена</button>
+      <button type="button" class="primary" id="cSave">Проверить и подключить</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="confirmDlg" aria-labelledby="cfTitle">
+  <div class="dlg">
+    <h2 id="cfTitle"></h2>
+    <p id="cfText"></p>
+    <div class="act row" style="justify-content:flex-end">
+      <button type="button" class="ghost" data-close>Отмена</button>
+      <button type="button" class="primary" id="cfOk">Подтвердить</button>
+    </div>
+  </div>
+</dialog>
+
+<script>/*__ENGINE__*/</script>
+<script>/*__PALETTE__*/</script>
+<script>
+{
+const DATA = /*__DATA__*/null; // { presets } — предустановленные пресеты gifts.ru (для демо-режима)
+const SEED = DATA.presets;
+const view = document.getElementById('view');
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+const ic = (name, cls = 'ic') => `<svg class="${cls}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+const SEV = { error: 'несоответствие', warning: 'предупреждение', manual: 'проверит технолог' };
+const MODE = { auto: 'авто', estimate: 'оценка', manual: 'технолог' };
+const SOURCE = { postgres: 'PostgreSQL', file: 'файл', demo: 'демо в браузере' };
+const METHOD_NAMES = { silk: 'Шелкография (silk)', laser: 'Лазерная гравировка (laser)', dtf: 'DTF-печать (dtf)', embroidery: 'Вышивка (embroidery)' };
+const DEMO_KEY = 'gifts.layout.demo.v1';
+const iso = d => (d ? new Date(d).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '');
+const mark = sev => ic(sev === 'error' ? 'x' : sev === 'warning' ? 'alert' : 'dot', 'ic ic-s mark');
+const plural = (n, forms) => forms[(n % 10 === 1 && n % 100 !== 11) ? 0 : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20)) ? 1 : 2];
+
+// Ошибка одного вида для обоих режимов: что произошло — и код, чтобы понять, что делать.
+const fail = (status, code, message, details) => Object.assign(new Error(message), { status, code, details });
+const messageOf = e => (e && typeof e.message === 'string' ? e.message : 'Неизвестная ошибка');
+const errorBanner = e => `<div class="banner b-error" role="alert">${ic('alert')}<div><b>Не получилось.</b> ${esc(messageOf(e))}<br><button class="sm ghost" data-act="retry" style="margin-top:6px">Повторить</button></div></div>`;
+
+// Распаковка FlateDecode в браузере — та же, что на странице проверки макета.
+async function browserInflate(data) {
+  const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate'));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
+// ---- API: сервис модуля ----
+function remoteApi(base, key) {
+  const call = async (method, path, body) => {
+    let res;
+    try {
+      res = await fetch(base + path, {
+        method,
+        headers: { ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}), ...(key ? { Authorization: 'Bearer ' + key } : {}) },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+    } catch {
+      throw fail(0, 'network', 'Модуль не отвечает по адресу ' + (base || location.origin) + '. Проверьте, запущен ли сервис.');
+    }
+    const text = await res.text();
+    let json = null;
+    try { json = text ? JSON.parse(text) : null; } catch { json = null; }
+    if (!res.ok) {
+      const err = (json && json.error) || {};
+      throw fail(res.status, err.code || 'http-' + res.status, err.message || 'Модуль вернул ошибку ' + res.status, err.details);
+    }
+    return json;
+  };
+  const p = id => '/v1/admin/presets/' + encodeURIComponent(id);
+  return {
+    source: async () => (await call('GET', '/v1/health')).store,
+    list: async () => (await call('GET', '/v1/admin/presets')).presets,
+    get: id => call('GET', '/v1/presets/' + encodeURIComponent(id)),
+    create: (preset, meta) => call('POST', '/v1/admin/presets', { preset, ...meta }),
+    update: (id, preset, meta) => call('PUT', p(id), { preset, ...meta }),
+    setStatus: (id, status) => call('POST', p(id) + '/status', { status }),
+    remove: id => call('DELETE', p(id)),
+    versions: async id => (await call('GET', p(id) + '/versions')).versions,
+    restore: (id, version) => call('POST', p(id) + '/versions/' + version + '/restore', {}),
+    terms: () => call('GET', '/v1/revision-terms'),
+    saveTerms: text => call('PUT', '/v1/admin/revision-terms', { text }),
+  };
+}
+
+// ---- API: демо-режим в браузере ----
+// Ответы — той же формы, что у сервиса; правила (валидация, отпечаток, расхождение
+// версий) — из встроенного ядра, поэтому демо ведёт себя как настоящий модуль.
+function demoApi() {
+  let data;
+  try { data = JSON.parse(localStorage.getItem(DEMO_KEY)); } catch { data = null; }
+  if (!data || !data.presets) {
+    const at = '2026-12-07T09:00:00.000Z';
+    data = { presets: {}, versions: {}, terms: null, tick: 1 };
+    for (const doc of SEED) {
+      data.presets[doc.id] = { id: doc.id, status: 'active', currentVersion: 1, createdAt: at, updatedAt: at };
+      data.versions[doc.id] = [{ presetId: doc.id, version: 1, document: doc, fingerprint: presetFingerprint(doc), author: 'seed', comment: 'Предустановленный пресет gifts.ru', createdAt: at }];
+    }
+  }
+  const save = () => { try { localStorage.setItem(DEMO_KEY, JSON.stringify(data)); } catch { /* хранилище переполнено — данные останутся в памяти */ } };
+  save();
+  const stamp = () => new Date(Date.parse('2026-12-07T09:00:00.000Z') + data.tick++ * 60000).toISOString();
+  const rec = id => { const r = data.presets[id]; if (!r) throw fail(404, 'preset-not-found', 'Пресет «' + id + '» не найден'); return r; };
+  const ver = (id, version) => data.versions[id].find(v => v.version === version);
+  const docOf = id => ver(id, rec(id).currentVersion).document;
+  const viewOf = id => { const r = rec(id); const v = ver(id, r.currentVersion); return { id, status: r.status, version: v.version, preset: v.document, fingerprint: v.fingerprint, createdAt: r.createdAt, updatedAt: r.updatedAt }; };
+  const itemOf = id => { const v = viewOf(id); return { id, name: v.preset.name, group: v.preset.group, codes: v.preset.codes || '', prototypeMethod: v.preset.prototypeMethod || null, status: v.status, version: v.version, parametersCount: v.preset.parameters.length, parameters: v.preset.parameters, updatedAt: v.updatedAt }; };
+  const checked = doc => { const errors = validatePreset(doc); if (errors.length) throw fail(422, 'validation', 'Пресет не прошёл проверку', { errors }); return doc; };
+  const methodFree = (doc, except) => {
+    if (!doc.prototypeMethod) return;
+    const other = Object.keys(data.presets).find(id => id !== except && data.presets[id].status === 'active' && docOf(id).prototypeMethod === doc.prototypeMethod);
+    if (other) throw fail(422, 'validation', 'Метод «' + doc.prototypeMethod + '» уже назначен пресету «' + docOf(other).name + '»', { errors: [{ field: 'prototypeMethod', message: 'Метод калькулятора уже занят другим активным пресетом' }] });
+  };
+  const release = (id, doc, meta) => {
+    const r = rec(id); const at = stamp();
+    r.currentVersion += 1; r.updatedAt = at;
+    data.versions[id].unshift({ presetId: id, version: r.currentVersion, document: doc, fingerprint: presetFingerprint(doc), author: 'admin', comment: meta.comment || null, createdAt: at });
+    save();
+    return { view: viewOf(id), changed: true };
+  };
+  return {
+    demo: true,
+    source: async () => 'demo',
+    list: async () => Object.keys(data.presets).map(itemOf).sort((a, b) => a.group.localeCompare(b.group, 'ru') || a.name.localeCompare(b.name, 'ru')),
+    get: async id => viewOf(id),
+    create: (doc, meta) => { checked(doc); if (data.presets[doc.id]) throw fail(409, 'preset-exists', 'Пресет с кодом «' + doc.id + '» уже есть'); methodFree(doc, null);
+      const at = stamp();
+      data.presets[doc.id] = { id: doc.id, status: 'active', currentVersion: 1, createdAt: at, updatedAt: at };
+      data.versions[doc.id] = [{ presetId: doc.id, version: 1, document: doc, fingerprint: presetFingerprint(doc), author: 'admin', comment: meta.comment || null, createdAt: at }];
+      save(); return viewOf(doc.id); },
+    update: (id, doc, meta) => { rec(id);
+      if (doc.id !== id) throw fail(422, 'validation', 'Код пресета менять нельзя', { errors: [{ field: 'id', message: 'Код пресета менять нельзя' }] });
+      checked(doc); methodFree(doc, id);
+      if (JSON.stringify(docOf(id)) === JSON.stringify(doc)) return { view: viewOf(id), changed: false };
+      return release(id, doc, meta); },
+    setStatus: (id, status) => { rec(id).status = status; rec(id).updatedAt = stamp(); save(); return viewOf(id); },
+    remove: id => { rec(id); delete data.presets[id]; delete data.versions[id]; save(); return { deleted: true }; },
+    versions: async id => { rec(id); return data.versions[id].map(v => ({ ...v })); },
+    restore: (id, version) => { const old = ver(id, version); if (!old) throw fail(404, 'version-not-found', 'Версия ' + version + ' не найдена'); return release(id, old.document, { comment: 'Возврат к версии ' + version }); },
+    terms: async () => data.terms || { version: 1, text: DEFAULT_TERMS, fingerprint: hashString(DEFAULT_TERMS), updatedAt: null },
+    saveTerms: text => { const t = String(text || '').trim();
+      if (t.length < 20) throw fail(422, 'validation', 'Опишите условия доработки макета (не короче 20 символов)');
+      if (t.length > 5000) throw fail(422, 'validation', 'Условия доработки — не длиннее 5000 символов');
+      data.terms = { version: (data.terms ? data.terms.version : 1) + 1, text: t, fingerprint: hashString(t), updatedAt: stamp() };
+      save(); return data.terms; },
+  };
+}
+
+// Условия доработки по умолчанию — те же, что в сервисе (layout-service/src/service.ts).
+const DEFAULT_TERMS = [
+  '1. Заказ оформляется с макетом в том виде, в каком он загружен, вместе с отчётом автоматической проверки.',
+  '2. Доработку выполняют дизайнеры поставщика: устраняют перечисленные несоответствия техническим требованиям, сохраняя идею и композицию макета.',
+  '3. Срок и стоимость доработки зависят от объёма правок — менеджер сообщит их после оценки макета; в производство заказ уходит после согласования.',
+  '4. Исправленный макет направляется вам на утверждение; без утверждения макет в работу не передаётся.',
+].join('\n');
+
+// ---- состояние ----
+const state = { api: null, mode: '', items: [], filter: 'all', q: '', editor: null, testTimer: 0 };
+
+function toast(text) {
+  const t = $('toast');
+  t.innerHTML = ic('check') + esc(text);
+  t.classList.add('show');
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => t.classList.remove('show'), 3200);
+}
+function ask(title, text, okLabel, tone) {
+  return new Promise(resolve => {
+    const dlg = $('confirmDlg'); const ok = $('cfOk');
+    $('cfTitle').textContent = title; $('cfText').textContent = text;
+    ok.textContent = okLabel || 'Подтвердить'; ok.className = tone || 'primary';
+    let agreed = false;
+    ok.onclick = () => { agreed = true; dlg.close(); resolve(true); };
+    dlg.addEventListener('close', () => { if (!agreed) resolve(false); }, { once: true });
+    dlg.showModal();
+  });
+}
+function setConn(mode, text) {
+  $('connText').textContent = text || SOURCE[mode];
+  $('connDot').dataset.tone = mode === 'postgres' ? 'ok' : mode === 'file' ? 'warn' : mode === 'error' ? 'off' : 'muted';
+}
+function tabs(name) {
+  const active = name === 'terms' ? 'terms' : 'list';
+  for (const a of document.querySelectorAll('.tabs a')) {
+    if (a.dataset.tab === active) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  }
+}
+
+// ---- маршрутизация ----
+function route() {
+  const h = location.hash.replace(/^#/, '');
+  if (h === '/new') return { name: 'new' };
+  if (h === '/terms') return { name: 'terms' };
+  const m = /^\/preset\/([^/]+)(\/history)?$/.exec(h);
+  if (m) return { name: m[2] ? 'history' : 'edit', id: decodeURIComponent(m[1]) };
+  return { name: 'list' };
+}
+async function render() {
+  const r = route();
+  view.innerHTML = '<p class="muted">Загружаем…</p>';
+  try {
+    if (r.name === 'list') await paintList();
+    else if (r.name === 'terms') await paintTerms();
+    else if (r.name === 'history') await paintHistory(r.id);
+    else await openEditor(r.name === 'new' ? null : r.id);
+  } catch (e) {
+    view.innerHTML = errorBanner(e);
+  }
+}
+
+// ---- список пресетов ----
+async function paintList() {
+  tabs('list');
+  state.items = await state.api.list();
+  const demo = state.mode === 'demo';
+  view.innerHTML = `<div class="panel">
+    ${demo ? `<div class="banner b-info">${ic('alert')}<div><b>Демо-режим.</b> Модуль не подключён: изменения сохраняются только в этом браузере. Запустите сервис и откройте страницу с его адреса — пресеты будут храниться в PostgreSQL.</div></div>` : ''}
+    <div class="toolbar">
+      <label class="search"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><span class="sr-only">Поиск по названию, коду или группе</span><input id="q" type="search" value="${esc(state.q)}" placeholder="Поиск: название, код или группа"></label>
+      <div class="seg" role="group" aria-label="Показывать пресеты">
+        ${[['all', 'Все'], ['active', 'Активные'], ['archived', 'В архиве']].map(([k, label]) => `<button data-filter="${k}" aria-pressed="${state.filter === k}">${label}</button>`).join('')}
+      </div>
+    </div>
+    <div id="listOut"></div>
+  </div>`;
+  $('q').addEventListener('input', e => { state.q = e.target.value; paintRows(); });
+  view.querySelectorAll('[data-filter]').forEach(b => b.addEventListener('click', () => {
+    state.filter = b.dataset.filter;
+    view.querySelectorAll('[data-filter]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    paintRows();
+  }));
+  paintRows();
+}
+function paintRows() {
+  const out = $('listOut');
+  if (!out) return;
+  const q = state.q.trim().toLowerCase();
+  const list = state.items.filter(p => state.filter === 'all' || p.status === state.filter);
+  const shown = list.filter(p => !q || (p.name + ' ' + p.id + ' ' + p.group + ' ' + p.codes).toLowerCase().includes(q));
+  const rows = shown.map(p => {
+    const params = p.parameters || [];
+    const chips = params.slice(0, 5).map(x => `<span>${esc(describeParameter(x))}</span>`).join('');
+    return `<tr class="${p.status === 'archived' ? 'off' : ''}">
+      <td><div class="nm">${esc(p.name)}</div><div class="code">${esc(p.id)}${p.codes ? ' · ' + esc(p.codes) : ''} · ${esc(p.group)}</div></td>
+      <td><div class="chips">${chips}${params.length > 5 ? `<span class="more">ещё ${params.length - 5}</span>` : ''}</div></td>
+      <td style="white-space:nowrap">v${p.version}<div class="code">${iso(p.updatedAt)}</div></td>
+      <td><span class="tag t-${p.status}">${p.status === 'active' ? 'активен' : 'в архиве'}</span></td>
+      <td><div class="act">
+        <button data-go="#/preset/${encodeURIComponent(p.id)}">${ic('edit', 'ic ic-s')}Изменить</button>
+        <button data-go="#/preset/${encodeURIComponent(p.id)}/history" title="История версий">${ic('hist', 'ic ic-s')}История</button>
+        <button data-act="toggle" data-id="${esc(p.id)}" data-to="${p.status === 'active' ? 'archived' : 'active'}">${p.status === 'active' ? ic('box', 'ic ic-s') + 'В архив' : ic('back', 'ic ic-s') + 'Активировать'}</button>
+      </div></td>
+    </tr>`;
+  }).join('');
+  out.innerHTML = `<p class="counts">Показано <b>${shown.length}</b> из <b>${list.length}</b> ${plural(list.length, ['пресета', 'пресетов', 'пресетов'])}</p>
+    ${shown.length ? `<div class="tbl-wrap"><table>
+      <thead><tr><th scope="col">Пресет</th><th scope="col">Контрольные параметры</th><th scope="col">Версия</th><th scope="col">Статус</th><th scope="col">Действия</th></tr></thead>
+      <tbody>${rows}</tbody></table></div>`
+    : `<div class="empty"><h3>${state.items.length ? 'По запросу ничего не найдено' : 'Пресетов пока нет'}</h3>
+         <p>${state.items.length ? 'Измените запрос или фильтр статуса — например, уберите «В архиве».' : 'Создайте первый пресет с набором контрольных параметров: по нему модуль проверит макеты в корзине.'}</p>
+         <button class="ghost" data-act="clear-filter" style="margin-top:10px">Сбросить фильтры</button></div>`}`;
+}
+
+// ---- редактор ----
+function blankDoc() {
+  return { id: '', name: '', group: '', codes: '', description: '', prototypeMethod: '', parameters: baseParameters() };
+}
+async function openEditor(id) {
+  const saved = id ? await state.api.get(id) : null;
+  state.editor = { id, saved, doc: saved ? structuredClone(saved.preset) : blankDoc(), comment: '', errors: [], fileName: '', facts: null, testError: '' };
+  tabs('list');
+  paintEditor();
+}
+const errFor = name => (state.editor.errors.find(e => e.field === name) || {}).message || '';
+const hasErr = prefix => state.editor.errors.some(e => e.field === prefix || e.field.startsWith(prefix + '.'));
+
+function textField(name, title, placeholder, o) {
+  const doc = state.editor.doc;
+  return `<label class="field${o.wide ? ' wide' : ''}"><b>${title}${o.required ? ' <span class="small">— обязательно</span>' : ''}</b>
+    <input data-field="${name}" value="${esc(doc[name])}" maxlength="${o.max || 120}" placeholder="${placeholder}"${o.disabled ? ' disabled' : ''} aria-describedby="fe-${name}" aria-invalid="${hasErr(name)}">
+    <span class="small" id="fe-${name}" data-err="${name}" data-hint="${esc(o.hint || '')}"></span></label>`;
+}
+function paramHtml(p, i) {
+  const def = PARAMS_BY_KEY.get(p.key);
+  if (!def) return `<div class="param"><div class="p-t"><b class="err">${ic('alert', 'ic ic-s')}Неизвестный параметр «${esc(p.key)}»</div><button class="icon-btn" data-act="remove-param" data-i="${i}" aria-label="Убрать параметр">${ic('trash')}</button></div>`;
+  const at = 'parameters[' + i + ']';
+  const bad = hasErr(at);
+  const sev = p.severity || def.defaultSeverity;
+  const label = esc(def.title);
+  let control;
+  if (def.kind === 'number') {
+    control = `<div class="num"><input type="number" data-pi="${i}" data-f="value" min="${def.min}" max="${def.max}" step="any" value="${esc(p.value)}" aria-label="${label}, значение в ${esc(def.unit)}" aria-describedby="fe-${at}" aria-invalid="${bad}"><span>${esc(def.unit)}</span></div>`;
+  } else if (def.kind === 'enum') {
+    const on = Array.isArray(p.value) ? p.value : [];
+    control = `<div class="opts" role="group" aria-label="${label}">${def.options.map(opt => `<label><input type="checkbox" data-pi="${i}" data-f="opt" value="${opt.value}"${on.includes(opt.value) ? ' checked' : ''}>${esc(opt.label)}</label>`).join('')}</div>`;
+  } else if (def.kind === 'text') {
+    control = `<input type="text" data-pi="${i}" data-f="value" maxlength="600" value="${esc(p.value)}" placeholder="Формулировка требования" aria-label="${label}" aria-describedby="fe-${at}" aria-invalid="${bad}">`;
+  } else {
+    control = `<span class="sev-fixed">требование включено</span>`;
+  }
+  const sevCtl = def.severities.length > 1
+    ? `<div class="sev"><select data-pi="${i}" data-f="severity" aria-label="Строгость: ${label}">${def.severities.map(s => `<option value="${s}"${s === sev ? ' selected' : ''}>${SEV[s]}</option>`).join('')}</select></div>`
+    : `<span class="sev-fixed">${SEV[sev]}</span>`;
+  return `<div class="param" data-key="${esc(p.key)}">
+    <div class="p-t"><b>${label}</b><span class="tag t-${def.mode}">${MODE[def.mode]}</span></div>
+    ${control}
+    ${sevCtl}
+    <button class="icon-btn" data-act="remove-param" data-i="${i}" aria-label="Убрать параметр «${label}»" title="Убрать параметр">${ic('trash')}</button>
+    <p class="hint" id="fe-${at}" data-err="${at}" data-hint="${esc(def.hint)}"></p>
+  </div>`;
+}
+function addOptions() {
+  const have = new Set(state.editor.doc.parameters.map(p => p.key));
+  const avail = PARAMS.filter(d => d.key === 'manual-note' || !have.has(d.key));
+  return [['auto', 'Проверяется автоматически'], ['estimate', 'Оценка по файлу'], ['manual', 'Проверяет технолог']]
+    .map(([mode, label]) => {
+      const list = avail.filter(d => d.mode === mode);
+      return list.length ? `<optgroup label="${label}">${list.map(d => `<option value="${d.key}">${esc(d.title)}${d.key === 'manual-note' && have.has('manual-note') ? ' — ещё один' : ''}</option>`).join('')}</optgroup>` : '';
+    }).join('');
+}
+function paintEditor() {
+  const e = state.editor;
+  const doc = e.doc;
+  const isNew = !e.id;
+  const counts = { auto: 0, estimate: 0, manual: 0 };
+  for (const p of doc.parameters) { const d = PARAMS_BY_KEY.get(p.key); if (d) counts[d.mode] += 1; }
+  const archived = e.saved && e.saved.status === 'archived';
+  view.innerHTML = `
+    <a class="crumb" href="#/">${ic('left', 'ic ic-s')}Все пресеты</a>
+    <div class="head"><h2>${esc(isNew ? 'Новый пресет' : doc.name || e.id)}</h2>
+      ${e.id ? `<span class="ver">версия ${e.saved.version} · изменён ${iso(e.saved.updatedAt)}</span>` : '<span class="ver">ещё не сохранён</span>'}</div>
+    <div id="errSummary"></div>
+    <div class="edit">
+      <div class="col">
+        <section class="panel" aria-labelledby="hDesc">
+          <h2 id="hDesc">Описание</h2>
+          <div class="fields">
+            ${textField('name', 'Название', 'Например: Шелкография на керамике', { required: true })}
+            ${textField('group', 'Группа', 'Например: Шелкография', { required: true, max: 80, hint: 'По группам пресеты собираются в селекторе корзины.' })}
+            ${textField('id', 'Код пресета', 'Например: SH-C', { required: isNew, disabled: !isNew, max: 64, hint: isNew ? 'Латиница, цифры, «-», «_», «.». По коду на пресет ссылаются корзины и заказы.' : 'По коду на пресет ссылаются корзины и заказы — менять его нельзя.' })}
+            ${textField('codes', 'Коды gifts.ru', 'Например: SH1–SH3', { max: 120 })}
+            <label class="field wide"><b>Комментарий технолога</b>
+              <textarea data-field="description" maxlength="2000" rows="3" aria-describedby="fe-description">${esc(doc.description)}</textarea>
+              <span class="small" id="fe-description" data-err="description" data-hint=""></span></label>
+          </div>
+          <details class="adv"><summary>Интеграция с калькулятором витрины</summary>
+            <label class="field"><b>Метод нанесения</b>
+              <select data-field="prototypeMethod" aria-describedby="fe-prototypeMethod">
+                <option value="">— не назначен —</option>
+                ${PROTOTYPE_METHODS.map(m => `<option value="${m}"${(doc.prototypeMethod || '') === m ? ' selected' : ''}>${METHOD_NAMES[m]}</option>`).join('')}
+              </select>
+              <span class="small" id="fe-prototypeMethod" data-err="prototypeMethod" data-hint="У каждого метода может быть только один активный пресет: по нему корзина находит требования."></span></label>
+          </details>
+        </section>
+        <section class="panel" aria-labelledby="hParams">
+          <div class="sec-h"><h2 id="hParams">Контрольные параметры</h2>
+            <span class="tag t-auto">авто ${counts.auto}</span><span class="tag t-estimate">оценка ${counts.estimate}</span><span class="tag t-manual">технолог ${counts.manual}</span></div>
+          <p class="muted" style="margin:0 0 12px">Каждый параметр — одно требование к макету. Значение задаёте вы; строгость меняется там, где параметр умеет быть и несоответствием, и предупреждением.</p>
+          <div id="params">${doc.parameters.length ? doc.parameters.map(paramHtml).join('') : '<p class="empty" style="padding:18px">Параметров нет — пресет ничего не проверит. Добавьте первый.</p>'}</div>
+          <div class="add">
+            <label class="field"><b>Добавить параметр</b><select id="addSel" aria-label="Какой параметр добавить"></select></label>
+            <button data-act="add-param">${ic('plus')}Добавить</button>
+          </div>
+        </section>
+      </div>
+      <aside class="aside">
+        <section class="panel" aria-labelledby="hTest">
+          <h2 id="hTest">Испытательный стол</h2>
+          <p class="muted" style="margin:6px 0 12px">Загрузите PDF: черновик пресета проверит его прямо здесь, до сохранения. При правке параметров проверка повторяется сама.</p>
+          <label class="drop" id="drop"><b id="dropName">${e.fileName ? esc(e.fileName) : 'Выберите PDF-макет'}</b> или перетащите его сюда<div class="small" style="margin-top:2px">до 25 МБ · файл не покидает браузер</div><input id="file" type="file" accept="application/pdf,.pdf"></label>
+          <div id="testOut" aria-live="polite"></div>
+        </section>
+        <section class="panel savebox" aria-labelledby="hSave">
+          <h2 id="hSave">${isNew ? 'Публикация' : 'Сохранение'}</h2>
+          <label class="field"><b>Комментарий к версии</b>
+            <input data-field="comment" maxlength="300" placeholder="${isNew ? 'Например: новая технология для керамики' : 'Что изменено'}">
+            <span class="small">Попадёт в историю версий — технологу будет видно, что и зачем меняли.</span></label>
+          <div class="row"><button class="primary" data-act="save">${ic('check')}${isNew ? 'Создать пресет' : 'Сохранить версию'}</button><button class="ghost" data-go="#/">Отмена</button></div>
+          ${isNew ? '' : `<p class="small">Правка станет версией ${e.saved.version + 1}. Заказы останутся с теми версиями, по которым их проверяли.</p>
+          <div class="row"><button data-go="#/preset/${encodeURIComponent(e.id)}/history">${ic('hist')}История версий</button></div>
+          <div class="row"><button data-act="toggle" data-id="${esc(e.id)}" data-to="${archived ? 'active' : 'archived'}">${archived ? ic('back') + 'Активировать' : ic('box') + 'В архив'}</button>
+          <button class="danger" data-act="delete">${ic('trash')}Удалить</button></div>
+          <p class="small">${archived ? 'В архиве пресет не предлагают для новых строк корзины; история заказов читает его как прежде.' : 'Удалить можно только пресет, по которому ещё не было проверок макетов.'}</p>`}
+        </section>
+      </aside>
+    </div>`;
+  $('addSel').innerHTML = addOptions();
+  paintErrors();
+  paintTest();
+}
+function paintErrors() {
+  const e = state.editor;
+  if (!e) return;
+  for (const el of view.querySelectorAll('[data-err]')) {
+    const msg = errFor(el.dataset.err);
+    el.innerHTML = msg ? `<span class="err">${ic('alert', 'ic ic-s')}${esc(msg)}</span>` : esc(el.dataset.hint || '');
+    const input = view.querySelector(`[aria-describedby="${el.id}"]`);
+    if (input) input.setAttribute('aria-invalid', String(Boolean(msg)));
+  }
+  $('errSummary').innerHTML = e.errors.length
+    ? `<div class="banner b-error" role="alert">${ic('alert')}<div><b>Заполните или исправьте ${e.errors.length} ${plural(e.errors.length, ['поле', 'поля', 'полей'])}:</b>
+        <ul style="margin:4px 0 0;padding-left:18px">${e.errors.slice(0, 6).map(x => `<li>${esc(x.message)}</li>`).join('')}${e.errors.length > 6 ? `<li>и ещё ${e.errors.length - 6}</li>` : ''}</ul></div></div>`
+    : '';
+}
+function paintTest() {
+  const out = $('testOut');
+  const e = state.editor;
+  if (!out || !e) return;
+  if (e.testError) {
+    out.innerHTML = `<div class="verdict v-bad" role="alert">${ic('alert')}<span>Файл не прочитан<span class="sub">${esc(e.testError)}</span></span></div>`;
+    return;
+  }
+  if (!e.facts) { out.innerHTML = '<p class="muted">Отчёт по макету появится здесь.</p>'; return; }
+  const draft = checkLayout(e.facts, e.doc);
+  const counts = countBySeverity(draft.issues);
+  let cmp = '';
+  if (e.saved) {
+    const before = checkLayout(e.facts, e.saved.preset);
+    const ids = r => new Set(r.issues.filter(i => i.severity === 'error').map(i => i.id));
+    const a = ids(before); const b = ids(draft);
+    const added = [...b].filter(x => !a.has(x)).length; const removed = [...a].filter(x => !b.has(x)).length;
+    cmp = added || removed
+      ? `<p class="cmp">К сохранённой версии ${e.saved.version}: <b>+${added}</b> новых несоответствий, <b>−${removed}</b> снятых.</p>`
+      : `<p class="cmp">Несоответствия те же, что по сохранённой версии ${e.saved.version}.</p>`;
+  }
+  out.innerHTML = `
+    <div class="verdict ${draft.ok ? 'v-ok' : 'v-bad'}">${ic(draft.ok ? 'check' : 'x')}<span>${draft.ok ? 'Макет проходит черновик пресета' : 'Оформление заказа будет заблокировано'}<span class="sub">${counts.error} ${plural(counts.error, ['несоответствие', 'несоответствия', 'несоответствий'])} · ${counts.warning} ${plural(counts.warning, ['предупреждение', 'предупреждения', 'предупреждений'])} · ${counts.manual} пунктов у технолога</span></span></div>
+    ${cmp}
+    ${draft.issues.length ? `<div class="issues">${draft.issues.map(issueHtml).join('')}</div>` : '<p class="muted" style="margin-top:10px">Замечаний нет.</p>'}`;
+}
+function issueHtml(i) {
+  return `<button class="issue i-${i.severity}" data-act="issue" data-key="${esc(i.parameter || '')}" title="Показать параметр в пресете">${mark(i.severity)}<span>${esc(i.message)}${i.expected ? `<span class="req"> — требование: ${esc(i.expected)}${i.actual ? ', в макете: ' + esc(i.actual) : ''}</span>` : ''}</span></button>`;
+}
+function scheduleTest() {
+  clearTimeout(state.testTimer);
+  state.testTimer = setTimeout(paintTest, 160);
+}
+async function loadTest(file) {
+  const e = state.editor;
+  if (!file || !e) return;
+  e.fileName = file.name;
+  try {
+    if (file.size > 25 * 1024 * 1024) throw new Error('Файл больше 25 МБ');
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const header = String.fromCharCode(...bytes.subarray(0, Math.min(1024, bytes.length)));
+    if (!header.includes('%PDF-')) throw new Error('Файл не похож на PDF: нет заголовка %PDF');
+    e.facts = await analyzePdf(bytes, browserInflate);
+    e.testError = '';
+  } catch (err) {
+    e.facts = null;
+    e.testError = err.message;
+  }
+  $('dropName').textContent = file.name;
+  paintTest();
+}
+function onEdit(e) {
+  const el = e.target;
+  const ed = state.editor;
+  if (!ed) return;
+  const f = el.dataset.field;
+  if (f) { if (f === 'comment') ed.comment = el.value; else ed.doc[f] = el.value; return; }
+  if (el.dataset.pi == null) return;
+  const p = ed.doc.parameters[Number(el.dataset.pi)];
+  const def = PARAMS_BY_KEY.get(p.key);
+  if (!def) return;
+  if (el.dataset.f === 'value') p.value = def.kind === 'number' ? Number(el.value) : el.value;
+  else if (el.dataset.f === 'opt') {
+    const on = new Set(Array.isArray(p.value) ? p.value : []);
+    if (el.checked) on.add(el.value); else on.delete(el.value);
+    p.value = [...on];
+  } else if (el.dataset.f === 'severity') p.severity = el.value;
+  scheduleTest();
+}
+async function savePreset() {
+  const e = state.editor;
+  const doc = { ...e.doc, id: e.doc.id.trim(), name: e.doc.name.trim(), group: e.doc.group.trim(), prototypeMethod: e.doc.prototypeMethod || undefined };
+  e.errors = validatePreset(doc);
+  paintErrors();
+  if (e.errors.length) {
+    const first = view.querySelector('[aria-invalid="true"]') || view.querySelector('.param');
+    if (first) first.focus();
+    return;
+  }
+  try {
+    if (e.id) await state.api.update(e.id, doc, { comment: e.comment.trim() || null, author: 'admin' });
+    else await state.api.create(doc, { comment: e.comment.trim() || null, author: 'admin' });
+    toast(e.id ? 'Сохранено новой версией' : 'Пресет создан');
+    location.hash = '#/';
+  } catch (err) {
+    e.errors = (err.details && err.details.errors) || [];
+    paintErrors();
+    view.insertAdjacentHTML('afterbegin', errorBanner(err));
+    window.scrollTo({ top: 0 });
+  }
+}
+// to — статус, который поставит кнопка («archived» или «active»): берём из самой кнопки,
+// а не из кеша списка — после правки из редактора список мог ещё не перечитаться.
+async function toggleStatus(id, to) {
+  const toArchive = to !== 'active';
+  const ok = await ask(toArchive ? 'Отправить пресет в архив?' : 'Активировать пресет?',
+    toArchive ? 'Пресет перестанут предлагать для новых строк корзины. Заказы и проверки по нему сохранятся.' : 'Пресет снова появится в селекторе корзины и кабинета.',
+    toArchive ? 'В архив' : 'Активировать');
+  if (!ok) return;
+  try {
+    await state.api.setStatus(id, toArchive ? 'archived' : 'active');
+    toast(toArchive ? 'Пресет в архиве' : 'Пресет активен');
+    render();
+  } catch (err) {
+    view.insertAdjacentHTML('afterbegin', errorBanner(err));
+  }
+}
+async function deletePreset() {
+  const e = state.editor;
+  const ok = await ask('Удалить пресет?', 'Пресет «' + e.doc.name + '» исчезнет вместе с историей версий. Если по нему уже были проверки макетов, модуль предложит архив.', 'Удалить', 'danger');
+  if (!ok) return;
+  try {
+    await state.api.remove(e.id);
+    toast('Пресет удалён');
+    location.hash = '#/';
+  } catch (err) {
+    view.insertAdjacentHTML('afterbegin', errorBanner(err));
+    window.scrollTo({ top: 0 });
+  }
+}
+
+// ---- история версий ----
+const CHANGE = { added: ['add', 'добавлен'], removed: ['del', 'убран'], changed: ['chg', 'изменён'] };
+async function paintHistory(id) {
+  const [current, versions] = await Promise.all([state.api.get(id), state.api.versions(id)]);
+  view.innerHTML = `
+    <a class="crumb" href="#/preset/${encodeURIComponent(id)}">${ic('left', 'ic ic-s')}Назад к пресету</a>
+    <div class="head"><h2>История версий</h2><span class="ver">${esc(current.preset.name)} · сейчас версия ${current.version}</span></div>
+    <div class="panel">
+      <p class="muted" style="margin:0">Каждая правка параметров — новая версия. Заказы хранят ту версию, по которой их проверяли, поэтому прежние версии не удаляются. Возврат к старой версии тоже создаёт новую.</p>
+      ${versions.map((v, i) => {
+        const older = versions[i + 1];
+        const diff = older ? diffParameters(older.document.parameters, v.document.parameters) : [];
+        const isCurrent = i === 0;
+        return `<article class="ver${isCurrent ? ' current' : ''}">
+          <div class="ver-h"><b>Версия ${v.version}</b>${isCurrent ? '<span class="tag t-active">действует</span>' : ''}
+            <span class="when">${iso(v.createdAt)} · ${esc(v.author || '—')}${v.comment ? ' · ' + esc(v.comment) : ''}</span>
+            ${isCurrent ? '' : `<button class="sm" data-act="restore" data-version="${v.version}">${ic('back', 'ic ic-s')}Вернуть эту версию</button>`}</div>
+          ${diff.length ? `<ul class="diff">${diff.map(d => {
+            const [cls, word] = CHANGE[d.change];
+            return `<li><span class="k k-${cls}">${word}</span><span>${esc(d.title)}${d.change === 'changed' ? `: <span class="strike">${esc(d.before)}</span> → ${esc(d.after)}` : ' — ' + esc(d.after || d.before)}</span></li>`;
+          }).join('')}</ul>` : `<p class="small" style="margin:10px 0 0">${older ? 'Описание поправлено, состав и значения параметров не менялись.' : 'Первая версия пресета.'}</p>`}
+        </article>`;
+      }).join('')}
+    </div>`;
+}
+async function restoreVersion(version) {
+  const id = route().id;
+  const ok = await ask('Вернуть версию ' + version + '?', 'Состав и значения параметров версии ' + version + ' будут сохранены новой версией — история останется непрерывной.', 'Вернуть');
+  if (!ok) return;
+  try {
+    await state.api.restore(id, version);
+    toast('Версия ' + version + ' возвращена — сохранена новой версией');
+    location.hash = '#/preset/' + encodeURIComponent(id);
+  } catch (err) {
+    view.insertAdjacentHTML('afterbegin', errorBanner(err));
+  }
+}
+
+// ---- условия доработки ----
+async function paintTerms() {
+  tabs('terms');
+  const t = await state.api.terms();
+  view.innerHTML = `
+    <div class="head"><h2>Условия доработки макета</h2></div>
+    <p class="muted" style="max-width:70ch">Клиент видит их в корзине, когда макет не проходит проверку и он выбирает «Оформить заказ с доработкой макета». Согласие фиксируется с версией условий — после правки клиенты подтверждают новые условия заново.</p>
+    <div class="terms">
+      <section class="panel">
+        <div id="termsMsg"></div>
+        <label class="field"><b>Текст условий</b>
+          <textarea id="termsText" maxlength="5000" aria-describedby="termsHint">${esc(t.text)}</textarea>
+          <span class="small" id="termsHint">Действует версия ${t.version}${t.updatedAt ? ' · изменена ' + iso(t.updatedAt) : ' · исходный черновик прототипа'}. Сохранение создаст версию ${t.version + 1}.</span></label>
+        <div class="row" style="margin-top:12px"><button class="primary" data-act="terms-save">Сохранить новой версией</button></div>
+      </section>
+      <aside class="aside"><section class="panel">
+        <h3>Как увидит клиент</h3>
+        <p class="muted">В корзине — под списком несоответствий макета:</p>
+        <blockquote class="quote" id="termsPreview">${esc(t.text)}</blockquote>
+        <label class="consent"><input type="checkbox"> <span>Оформляю заказ с доработкой макета и соглашаюсь с условиями доработки</span></label>
+        <p class="small" style="margin:10px 0 0">Пока галочка не стоит, кнопка «Оформить с доработкой» неактивна.</p>
+      </section>
+    </aside>
+  </div>`;
+  $('termsText').addEventListener('input', e => { $('termsPreview').textContent = e.target.value; });
+}
+async function saveTerms() {
+  const text = $('termsText').value;
+  try {
+    const t = await state.api.saveTerms(text);
+    toast('Условия сохранены — версия ' + t.version);
+    paintTerms();
+  } catch (err) {
+    $('termsMsg').innerHTML = errorBanner(err);
+  }
+}
+
+// ---- подключение ----
+async function init() {
+  const base = (localStorage.getItem('gifts.layout.url') || '').trim().replace(/\/+$/, '');
+  const key = sessionStorage.getItem('gifts.layout.key') || '';
+  const remote = remoteApi(base, key);
+  try {
+    state.mode = await remote.source();
+    state.api = remote;
+    setConn(state.mode);
+  } catch (err) {
+    if (base || err.status === 401 || err.status === 403) {
+      // адрес задан, но модуль недоступен или требует ключ — не подменяем демо-режимом молча
+      state.api = null;
+      setConn('error', 'Модуль недоступен');
+      view.innerHTML = errorBanner(err) + `<div class="row"><button data-act="open-conn">${ic('back')}Настроить подключение</button><button class="ghost" data-act="to-demo">Открыть в демо-режиме</button></div>`;
+      return;
+    }
+    state.api = demoApi();
+    state.mode = 'demo';
+    setConn('demo');
+  }
+  render();
+}
+$('conn').addEventListener('click', () => {
+  $('cUrl').value = localStorage.getItem('gifts.layout.url') || '';
+  $('cKey').value = sessionStorage.getItem('gifts.layout.key') || '';
+  $('cErr').textContent = '';
+  $('connDlg').showModal();
+});
+$('cSave').addEventListener('click', async () => {
+  const base = $('cUrl').value.trim().replace(/\/+$/, '');
+  const key = $('cKey').value.trim();
+  try {
+    await remoteApi(base, key).source();
+  } catch (err) {
+    $('cErr').textContent = messageOf(err);
+    return;
+  }
+  if (base) localStorage.setItem('gifts.layout.url', base); else localStorage.removeItem('gifts.layout.url');
+  if (key) sessionStorage.setItem('gifts.layout.key', key); else sessionStorage.removeItem('gifts.layout.key');
+  $('connDlg').close();
+  init();
+});
+$('cReset').addEventListener('click', () => {
+  localStorage.removeItem(DEMO_KEY);
+  $('connDlg').close();
+  init();
+});
+
+// ---- общие обработчики ----
+document.addEventListener('click', e => {
+  const close = e.target.closest('[data-close]');
+  if (close) { const d = close.closest('dialog'); if (d) d.close(); return; }
+  const go = e.target.closest('[data-go]');
+  if (go) { location.hash = go.dataset.go; return; }
+});
+view.addEventListener('click', async e => {
+  const b = e.target.closest('[data-act]');
+  if (!b) return;
+  const act = b.dataset.act;
+  if (act === 'retry') render();
+  else if (act === 'clear-filter') { state.q = ''; state.filter = 'all'; paintList(); }
+  else if (act === 'open-conn') $('conn').click();
+  else if (act === 'to-demo') { localStorage.removeItem('gifts.layout.url'); sessionStorage.removeItem('gifts.layout.key'); init(); }
+  else if (act === 'toggle') toggleStatus(b.dataset.id, b.dataset.to);
+  else if (act === 'save') savePreset();
+  else if (act === 'delete') deletePreset();
+  else if (act === 'add-param') {
+    const key = $('addSel').value;
+    if (!key) return;
+    const def = PARAMS_BY_KEY.get(key);
+    state.editor.doc.parameters.push({ key, ...(def.kind === 'flag' ? {} : { value: Array.isArray(def.defaultValue) ? [...def.defaultValue] : def.defaultValue }) });
+    paintEditor();
+    const row = view.querySelector('#params .param:last-of-type input, #params .param:last-of-type select');
+    if (row) row.focus();
+  } else if (act === 'remove-param') { state.editor.doc.parameters.splice(Number(b.dataset.i), 1); paintEditor(); }
+  else if (act === 'issue') {
+    const row = view.querySelector('.param[data-key="' + b.dataset.key + '"]');
+    if (row) { row.scrollIntoView({ block: 'center', behavior: 'smooth' }); row.setAttribute('data-flash', ''); setTimeout(() => row.removeAttribute('data-flash'), 1300); }
+  } else if (act === 'restore') restoreVersion(b.dataset.version);
+  else if (act === 'terms-save') saveTerms();
+});
+view.addEventListener('input', onEdit);
+view.addEventListener('change', onEdit);
+view.addEventListener('focusout', e => {
+  if (!state.editor || !e.target.closest('[data-field],[data-pi]')) return;
+  state.editor.errors = validatePreset(state.editor.doc);
+  paintErrors();
+});
+view.addEventListener('dragover', e => { const d = e.target.closest('#drop'); if (d) { e.preventDefault(); d.classList.add('over'); } });
+view.addEventListener('dragleave', e => { const d = e.target.closest('#drop'); if (d) d.classList.remove('over'); });
+view.addEventListener('drop', e => { const d = e.target.closest('#drop'); if (d) { e.preventDefault(); d.classList.remove('over'); loadTest(e.dataTransfer.files[0]); } });
+view.addEventListener('change', e => { if (e.target.id === 'file') loadTest(e.target.files[0]); });
+
+window.addEventListener('hashchange', () => { if (state.api) render(); });
+init();
+}
+</script>
+</body>
+</html>

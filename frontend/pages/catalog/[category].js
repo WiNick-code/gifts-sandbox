@@ -2,6 +2,7 @@ import { useRouter } from 'next/router';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Header from '../../components/Header';
+import { fetchProductsByCategory } from '../../lib/api';
 
 export default function CategoryPage() {
   const router = useRouter();
@@ -11,9 +12,8 @@ export default function CategoryPage() {
 
   useEffect(() => {
     if (!category) return;
-    fetch(process.env.NEXT_PUBLIC_API_URL + '/api/products?category=' + encodeURIComponent(category))
-      .then(res => res.json())
-      .then(data => {
+    fetchProductsByCategory(category)
+      .then((data) => {
         setProducts(Array.isArray(data) ? data : []);
         setLoading(false);
       })

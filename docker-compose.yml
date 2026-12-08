@@ -10,6 +10,8 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./backend/src/db/init.sql:/docker-entrypoint-initdb.d/init.sql
+      # отдельная база модуля проверки макетов (тот же сервер PostgreSQL, своя база)
+      - ./layout-service/sql/init-db.sql:/docker-entrypoint-initdb.d/zz-layout-init-db.sql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U gifts"]
       interval: 5s
@@ -39,6 +41,30 @@ services:
       timeout: 5s
       retries: 5
 
+  # Внешний модуль проверки PDF-макетов: свой API (/v1), своя база gifts_layout и своя
+  # страница — админка пресетов техтребований (/). Сайт (backend) обращается к нему по HTTP.
+  # Ключи — локальные значения стенда; для чего-то кроме локального запуска задайте свои
+  # в .env (LAYOUT_SERVICE_KEY, LAYOUT_ADMIN_KEY). С ключами модуль слушает все интерфейсы,
+  # без ключей — только localhost, что внутри контейнера сделало бы его недоступным.
+  layout-service:
+    build: ./layout-service
+    # админка пресетов — собранная страница dist/layout-admin.html из репозитория
+    command: sh -c "node /repo/scripts/build-web.ts && node src/server.ts"
+    environment:
+      DATABASE_URL: postgresql://gifts:gifts123@postgres:5432/gifts_layout
+      LAYOUT_SERVICE_KEY: ${LAYOUT_SERVICE_KEY:-site-dev-key}
+      LAYOUT_ADMIN_KEY: ${LAYOUT_ADMIN_KEY:-admin-dev-key}
+      LAYOUT_CORS_ORIGINS: ${LAYOUT_CORS_ORIGINS:-}
+      GIFTS_ROOT: /repo
+      LAYOUT_ADMIN_HTML: /repo/dist/layout-admin.html
+    ports:
+      - "3002:3002"
+    volumes:
+      - ./:/repo
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   backend:
     build: ./backend
     environment:
@@ -46,9 +72,12 @@ services:
       REDIS_URL: redis://redis:6379
       ELASTICSEARCH_URL: http://elasticsearch:9200
       NODE_ENV: development
-      # Бэкенду нужен весь репозиторий: движок (engine/), модуль проверки макетов (layout/),
-      # правила (rules-prototype/) и справочники (seed/) — монтируем корень в /repo.
+      # Бэкенду нужен весь репозиторий: движок (engine/), правила (rules-prototype/) и
+      # справочники (seed/) — монтируем корень в /repo.
       GIFTS_ROOT: /repo
+      # Проверка макетов — внешний модуль: сайт ходит к нему по HTTP с сервисным ключом.
+      LAYOUT_SERVICE_URL: http://layout-service:3002
+      LAYOUT_SERVICE_KEY: ${LAYOUT_SERVICE_KEY:-site-dev-key}
     ports:
       - "3001:3001"
     depends_on:
@@ -58,6 +87,8 @@ services:
         condition: service_started
       elasticsearch:
         condition: service_healthy
+      layout-service:
+        condition: service_started
     volumes:
       - ./backend:/app
       - ./:/repo

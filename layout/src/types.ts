@@ -13,43 +13,37 @@ export type ColorModel = 'pantone-c' | 'cmyk' | 'cmyk-white' | 'catalog' | 'none
 // в браузере — DecompressionStream. Ядро от API платформы не зависит.
 export type Inflate = (data: Uint8Array) => Promise<Uint8Array> | Uint8Array;
 
-export interface CommonSpec {
-  fileFormat: 'pdf';
-  fontsToCurves: boolean;
-  // Запрещённые эффекты — для сообщений проверки (градиент, прозрачность, тень, линза).
-  forbiddenEffects: string[];
-  minRasterDpi: number;
-  manualNotes: string[];
+// ---- Пресеты техтребований ----
+//
+// Пресет — именованный набор контрольных параметров со значениями. Какие параметры
+// вообще бывают, определяет реестр (params.ts); пресет хранит только выбранные
+// экземпляры: ключ параметра, значение и (где допускает реестр) строгость.
+
+export type IssueSeverity = 'error' | 'warning' | 'manual';
+// error   — несоответствие: видно в структуре PDF, блокирует оформление заказа;
+// warning — оценка без рендеринга (плотность, сумма красок, поле) или «проверит технолог»;
+// manual  — пункт ТТ, который автоматически не проверить; его смотрит технолог.
+
+export type ParamValue = number | string | string[];
+
+export interface PresetParameter {
+  key: string; // ключ из реестра: 'min-line', 'color-model', 'manual-note'…
+  value?: ParamValue; // значение: число, список моделей или текст пункта (у флагов нет)
+  severity?: IssueSeverity; // строгость в этом пресете; по умолчанию — из реестра
 }
 
-export interface TechRequirements {
-  minLineMm?: number; // позитивы (линии)
-  minElementMm?: number; // мин. размер элемента
-  minKnockoutMm?: number; // выворотка — без рендеринга не проверяется, показывается технологу
-  minLetterHeightMm?: number; // высота букв
-  minRasterDpi?: number; // если технология допускает ниже общего (например 160 у шаров)
-  minRasterDensityPct?: number; // плотность растра от N%
-  maxInkSumPct?: number; // сумма красок CMYK ≤ N%
-  colorModels: ColorModel[];
-  maxSpotColors?: number; // максимум плашечных цветов
-  guardFieldMm?: number; // охранное поле от края
-  bleedMm?: number; // вылет
-}
-
-export interface LayoutSpec {
-  id: string; // 'SH' — стабильный ключ, на него ссылаются корзина и кабинет
+export interface LayoutPreset {
+  id: string; // стабильный код: на него ссылаются корзина, кабинет и заказы
   name: string; // «Шелкография, 1 цвет»
-  codes: string; // коды с gifts.ru: «SH1–SH3»
-  group: string; // «Шелкография» — для группировки в селекторе
-  prototypeMethod?: string; // маппинг на метод прототипа: silk | laser | dtf | embroidery
-  requirements: TechRequirements;
-  notes: string[]; // пункты, которые проверяет технолог
+  group: string; // «Шелкография» — для группировки в селекторах
+  codes?: string; // коды с gifts.ru: «SH1–SH3»
+  description?: string; // комментарий технолога к пресету
+  prototypeMethod?: string; // маппинг на метод калькулятора прототипа: silk | laser | dtf | embroidery
+  parameters: PresetParameter[]; // контрольные параметры пресета со значениями
 }
 
-export interface SpecsCatalog {
-  common: CommonSpec;
-  technologies: LayoutSpec[];
-}
+export type PresetStatus = 'active' | 'archived';
+// archived — не предлагается для новых строк; проверки и заказы по нему читаются.
 
 // ---- Факты, извлечённые из PDF ----
 
@@ -91,15 +85,13 @@ export interface LayoutFacts {
 
 // ---- Результат проверки ----
 
-export type IssueSeverity = 'error' | 'warning' | 'manual';
-// manual — пункт ТТ, который без рендеринга автоматически не проверить; его смотрит технолог.
-
 export interface LayoutIssue {
   id: string; // стабильный slug: 'fonts-not-curves', 'thin-lines'…
   severity: IssueSeverity;
   message: string;
   expected?: string; // «не менее 0,3 мм»
   actual?: string; // «0,2 мм»
+  parameter?: string; // ключ контрольного параметра, из которого вырос пункт
 }
 
 export interface CheckResult {
@@ -107,12 +99,13 @@ export interface CheckResult {
   issues: LayoutIssue[];
 }
 
-// Отчёт целиком — его бэкенд сохраняет в кабинете (кеш проверок) и в заказе.
+// Отчёт целиком — его модуль хранит с проверкой, в сценарии и в заказе.
 export interface LayoutCheckReport {
-  techId: string;
-  techName: string;
+  presetId: string;
+  presetName: string;
+  presetVersion: number; // версия пресета на момент проверки
+  presetFingerprint: string; // отпечаток параметров: изменились требования → другой отчёт
   checkedAt: string; // ISO
   ok: boolean;
   issues: LayoutIssue[];
-  specFingerprint: string; // отпечаток ТТ: изменились требования → кеш недействителен
 }

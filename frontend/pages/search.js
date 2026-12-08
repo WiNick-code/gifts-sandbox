@@ -2,6 +2,7 @@ import { useRouter } from 'next/router';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Header from '../components/Header';
+import { searchProducts } from '../lib/api';
 
 export default function SearchPage() {
   const router = useRouter();
@@ -19,20 +20,12 @@ export default function SearchPage() {
     setError(null);
     const started = performance.now();
 
-    fetch(process.env.NEXT_PUBLIC_API_URL + '/api/search?q=' + encodeURIComponent(q))
-      .then(res => {
-        if (!res.ok) {
-          throw new Error('HTTP ' + res.status);
-        }
-        return res.json();
-      })
+    searchProducts(q)
       .then(data => {
-        console.log('Search response:', data); // Для отладки
-        
         // API возвращает { results: [...], total: N }
         const list = Array.isArray(data.results) ? data.results : [];
         const totalCount = data.total || list.length;
-        
+
         setResults(list);
         setTotal(totalCount);
         setSearchTime(Math.round(performance.now() - started));

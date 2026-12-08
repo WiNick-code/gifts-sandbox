@@ -1,0 +1,18 @@
+{
+  "name": "gifts-layout-service",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Внешний модуль проверки PDF-макетов: пресеты техтребований в PostgreSQL, админка пресетов, сценарий корзины",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "start": "node src/server.ts",
+    "dev": "node --watch src/server.ts",
+    "test": "node --test \"test/**/*.test.ts\""
+  },
+  "dependencies": {
+    "pg": "^8.11.3"
+  }
+}

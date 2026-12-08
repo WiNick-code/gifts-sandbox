@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, useEffect } from 'react';
+import { fetchCustomers } from '../lib/api';
 
 // Выбранный клиент: без понятия клиента движок не расценит корзину (договоры и акции
 // адресованы клиентам/сегментам). Хранится в localStorage, как и корзина.
@@ -18,8 +19,7 @@ export function CustomerProvider({ children }) {
     } catch (e) {
       console.error('Не удалось прочитать выбранного клиента:', e);
     }
-    fetch((process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001') + '/api/customers')
-      .then((res) => res.json())
+    fetchCustomers()
       .then((list) => setCustomers(Array.isArray(list) ? list : []))
       .catch(() => setCustomers([]))
       .finally(() => setIsLoaded(true));

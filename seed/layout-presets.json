@@ -1,0 +1,2083 @@
+{
+  "presets": [
+    {
+      "id": "B",
+      "name": "Шелкография на текстиле",
+      "group": "Шелкография",
+      "codes": "B1–B4",
+      "parameters": [
+        {
+          "key": "fonts-to-curves"
+        },
+        {
+          "key": "no-transparency"
+        },
+        {
+          "key": "no-gradients"
+        },
+        {
+          "key": "no-hidden-layers"
+        },
+        {
+          "key": "min-raster-dpi",
+          "value": 300
+        },
+        {
+          "key": "color-model",
+          "value": [
+            "pantone-c"
+          ]
+        },
+        {
+          "key": "min-line",
+          "value": 0.3
+        },
+        {
+          "key": "min-element",
+          "value": 0.3
+        },
+        {
+          "key": "min-knockout",
+          "value": 0.4
+        },
+        {
+          "key": "min-raster-density",
+          "value": 20
+        },
+        {
+          "key": "manual-note",
+          "value": "Позитивы от 0,4 мм при печати с подложкой."
+        },
+        {
+          "key": "manual-note",
+          "value": "Фольга и вспенивание: позитивы от 0,5 мм, выворотка от 0,6 мм."
+        },
+        {
+          "key": "manual-note",
+          "value": "Пуфф — только 1 цвет."
+        },
+        {
+          "key": "manual-note",
+          "value": "Допуск подбора цвета Pantone — до 15%."
+        },
+        {
+          "key": "manual-note",
+          "value": "Растровые изображения — в масштабе 1:1 (требование к масштабу проверяет технолог)."
+        },
+        {
+          "key": "manual-note",
+          "value": "Печать «в край» требует вылета за линию реза/край изделия; параметры — по виду нанесения."
+        },
+        {
+          "key": "manual-note",
+          "value": "Невидимые и заблокированные слои и объекты запрещены; важную информацию — на удалении от края."
+        }
+      ]
+    },
+    {
+      "id": "D",
+      "name": "Шелкография с трансфером",
+      "group": "Шелкография",
+      "codes": "D1–D4",
+      "parameters": [
+        {
+          "key": "fonts-to-curves"
+        },
+        {
+          "key": "no-transparency"
+        },
+        {
+          "key": "no-gradients"
+        },
+        {
+          "key": "no-hidden-layers"
+        },
+        {
+          "key": "min-raster-dpi",
+          "value": 300
+        },
+        {
+          "key": "color-model",
+          "value": [
+            "pantone-c"
+          ]
+        },
+        {
+          "key": "min-line",
+          "value": 0.3
+        },
+        {
+          "key": "min-element",
+          "value": 0.4
+        },
+        {
+          "key": "min-knockout",
+          "value": 0.3
+        },
+        {
+          "key": "min-raster-density",
+          "value": 20
+        },
+        {
+          "key": "manual-note",
+          "value": "Позитивы от 0,4 мм при печати с подложкой."
+        },
+        {
+          "key": "manual-note",
+          "value": "Допуск подбора цвета Pantone — до 15%."
+        },
+        {
+          "key": "manual-note",
+          "value": "Растровые изображения — в масштабе 1:1 (требование к масштабу проверяет технолог)."
+        },
+        {
+          "key": "manual-note",
+          "value": "Печать «в край» требует вылета за линию реза/край изделия; параметры — по виду нанесения."
+        },
+        {
+          "key": "manual-note",
+          "value": "Невидимые и заблокированные слои и объекты запрещены; важную информацию — на удалении от края."
+        }
+      ]
+    },
+    {
+      "id": "SH",
+      "name": "Шелкография, 1 цвет",
+      "group": "Шелкография",
+      "codes": "SH1–SH3",
+      "prototypeMethod": "silk",
+      "parameters": [
+        {
+          "key": "fonts-to-curves"
+        },
+        {
+          "key": "no-transparency"
+        },
+        {
+          "key": "no-gradients"
+        },
+        {
+          "key": "no-hidden-layers"
+        },
+        {
+          "key": "min-raster-dpi",
+          "value": 300
+        },
+        {
+          "key": "color-model",
+          "value": [
+            "pantone-c"
+          ]
+        },
+        {
+          "key": "max-spot-colors",
+          "value": 1
+        },
+        {
+          "key": "min-line",
+          "value": 0.3
+        },
+        {
+          "key": "min-knockout",
+          "value": 0.3
+        },
+        {
+          "key": "min-raster-density",
+          "value": 20
+        },
+        {
+          "key": "manual-note",
+          "value": "На тёмных изделиях — без подложки, стандартными цветами."
+        },
+        {
+          "key": "manual-note",
+          "value": "Допуск подбора цвета Pantone — до 15%."
+        },
+        {
+          "key": "manual-note",
+          "value": "Растровые изображения — в масштабе 1:1 (требование к масштабу проверяет технолог)."
+        },
+        {
+          "key": "manual-note",
+          "value": "Печать «в край» требует вылета за линию реза/край изделия; параметры — по виду нанесения."
+        },
+        {
+          "key": "manual-note",
+          "value": "Невидимые и заблокированные слои и объекты запрещены; важную информацию — на удалении от края."
+        }
+      ]
+    },
+    {
+      "id": "SHR",
+      "name": "Круговая шелкография",
+      "group": "Шелкография",
+      "codes": "SHR",
+      "parameters": [
+        {
+          "key": "fonts-to-curves"
+        },
+        {
+          "key": "no-transparency"
+        },
+        {
+          "key": "no-gradients"
+        },
+        {
+          "key": "no-hidden-layers"
+        },
+        {
+          "key": "min-raster-dpi",
+          "value": 300
+        },
+        {
+          "key": "color-model",
+          "value": [
+            "catalog"
+          ]
+        },
+        {
+          "key": "max-spot-colors",
+          "value": 1
+        },
+        {
+          "key": "min-line",
+          "value": 0.3
+        },
+        {
+          "key": "min-knockout",
+          "value": 0.3
+        },
+        {
+          "key": "manual-note",
+          "value": "1 цвет, без подложки, стандартными цветами (золото, серебро, прозрачный глянцевый лак)."
+        },
+        {
+          "key": "manual-note",
+          "value": "Растровые изображения — в масштабе 1:1 (требование к масштабу проверяет технолог)."
+        },
+        {
+          "key": "manual-note",
+          "value": "Печать «в край» требует вылета за линию реза/край изделия; параметры — по виду нанесения."
+        },
+        {
+          "key": "manual-note",
+          "value": "Невидимые и заблокированные слои и объекты запрещены; важную информацию — на удалении от края."
+        }
+      ]
+    },
+    {
+      "id": "I",
+      "name": "Вышивка (стандартная, с застилом)",
+      "group": "Вышивка",
+      "codes": "I, IB",
+      "prototypeMethod": "embroidery",
+      "parameters": [
+        {
+          "key": "fonts-to-curves"
+        },
+        {
+          "key": "no-transparency"
+        },
+        {
+          "key": "no-gradients"
+        },
+        {
+          "key": "no-hidden-layers"
+        },
+        {
+          "key": "min-raster-dpi",
+          "value": 300
+        },
+        {
+          "key": "color-model",
+          "value": [
+            "pantone-c"
+          ]
+        },
+        {
+          "key": "min-line",
+          "value": 1
+        },
+        {
+          "key": "min-element",
+          "value": 1
+        },
+        {
+          "key": "min-knockout",
+          "value": 1
+        },
+        {
+          "key": "min-letter-height",
+          "value": 5
+        },
+        {
+          "key": "manual-note",
+          "value": "Выворотка 1–1,2 мм; округлые элементы от 2 мм."
+        },
+        {
+          "key": "manual-note",
+          "value": "Металлизированные, люминесцентные и светоотражающие нити: линии от 1,5 мм, выворотка от 2 мм, буквы от 7 мм."
+        },
+        {
+          "key": "manual-note",
+          "value": "Отклонение цвета Pantone зависит от палитры ниток."
+        },
+        {
+          "key": "manual-note",
+          "value": "Растровые изображения — в масштабе 1:1 (требование к масштабу проверяет технолог)."
+        },
+        {
+          "key": "manual-note",
+          "value": "Печать «в край» требует вылета за линию реза/край изделия; параметры — по виду нанесения."
+        },
+        {
+          "key": "manual-note",
+          "value": "Невидимые и заблокированные слои и объекты запрещены; важную информацию — на удалении от края."
+        }
+      ]
+    },
+    {
+      "id": "IO",
+      "name": "Объёмная вышивка",
+      "group": "Вышивка",
+      "codes": "IO",
+      "parameters": [
+        {
+          "key": "fonts-to-curves"
+        },
+        {
+          "key": "no-transparency"
+        },
+        {
+          "key": "no-gradients"
+        },
+        {
+          "key": "no-hidden-layers"
+        },
+        {
+          "key": "min-raster-dpi",
+          "value": 300
+        },
+        {
+          "key": "color-model",
+          "value": [
+            "pantone-c"
+          ]
+        },
+        {
+          "key": "min-line",
+          "value": 2
+        },
+        {
+          "key": "min-element",
+          "value": 2
+        },
+        {
+          "key": "min-knockout",
+          "value": 2
+        },
+        {
+          "key": "min-letter-height",
+          "value": 10
+        },
+        {
+          "key": "manual-note",
+          "value": "Округлые элементы от 4,5 мм."
+        },
+        {
+          "key": "manual-note",
+          "value": "Растровые изображения — в масштабе 1:1 (требование к масштабу проверяет технолог)."
+        },
+        {
+          "key": "manual-note",
+          "value": "Печать «в край» требует вылета за линию реза/край изделия; параметры — по виду нанесения."
+        },
+        {
+          "key": "manual-note",
+          "value": "Невидимые и заблокированные слои и объекты запрещены; важную информацию — на удалении от края."
+        }
+      ]
+    },
+    {
+      "id": "A",
+      "name": "Тампопечать",
+      "group": "Тампопечать",
+      "codes": "A0–A4",
+      "parameters": [
+        {
+          "key": "fonts-to-curves"
+        },
+        {
+          "key": "no-transparency"
+        },
+        {
+          "key": "no-gradients"
+        },
+        {
+          "key": "no-hidden-layers"
+        },
+        {
+          "key": "min-raster-dpi",
+          "value": 300
+        },
+        {
+          "key": "color-model",
+          "value": [
+            "pantone-c"
+          ]
+        },
+        {
+          "key": "min-line",
+          "value": 0.1
+        },
+        {
+          "key": "min-knockout",
+          "value": 0.15
+        },
+        {
+          "key": "manual-note",
+          "value": "На силиконе — без подложки, стандартными цветами, подбор Pantone невозможен."
+        },
+        {
+          "key": "manual-note",
+          "value": "Допуск подбора цвета Pantone — до 15%."
+        },
+        {
+          "key": "manual-note",
+          "value": "Растровые изображения — в масштабе 1:1 (требование к масштабу проверяет технолог)."
+        },
+        {
+          "key": "manual-note",
+          "value": "Печать «в край» требует вылета за линию реза/край изделия; параметры — по виду нанесения."
+        },
+        {
+          "key": "manual-note",
+          "value": "Невидимые и заблокированные слои и объекты запрещены; важную информацию — на удалении от края."
+        }
+      ]
+    },
+    {
+      "id": "AR",
+      "name": "Тампопечать на шарах",
+      "group": "Тампопечать",
+      "codes": "AR1–AR2",
+      "parameters": [
+        {
+          "key": "fonts-to-curves"
+        },
+        {
+          "key": "no-transparency"
+        },
+        {
+          "key": "no-gradients"
+        },
+        {
+          "key": "no-hidden-layers"
+        },
+        {
+          "key": "min-raster-dpi",
+          "value": 160
+        },
+        {
+          "key": "color-model",
+          "value": [
+            "pantone-c",
+            "cmyk",
+            "cmyk-white"
+          ]
+        },
+        {
+          "key": "max-spot-colors",
+          "value": 2
+        },
+        {
+          "key": "min-line",
+          "value": 0.4
+        },
+        {
+          "key": "min-knockout",
+          "value": 0.4
+        },
+        {
+          "key": "min-raster-density",
+          "value": 15
+        },
+        {
+          "key": "manual-note",
+          "value": "Важные элементы — от 2 мм (CMYK+White)."
+        },
+        {
+          "key": "manual-note",
+          "value": "Растр: плотность каждой краски 15–85%; рекомендуемое разрешение 300 dpi."
+        },
+        {
+          "key": "manual-note",
+          "value": "Допуск подбора цвета — до 15%."
+        },
+        {
+          "key": "manual-note",
+          "value": "Растровые изображения — в масштабе 1:1 (требование к масштабу проверяет технолог)."
+        },
+        {
+          "key": "manual-note",
+          "value": "Печать «в край» требует вылета за линию реза/край изделия; параметры — по виду нанесения."
+        },
+        {
+          "key": "manual-note",
+          "value": "Невидимые и заблокированные слои и объекты запрещены; важную информацию — на удалении от края."
+        }
+      ]
+    },
+    {
+      "id": "H",
+      "name": "Надглазурный деколь",
+      "group": "Деколь",
+      "codes": "H1–H3",
+      "parameters": [
+        {
+          "key": "fonts-to-curves"
+        },
+        {
+          "key": "no-transparency"
+        },
+        {
+          "key": "no-gradients"
+        },
+        {
+          "key": "no-hidden-layers"
+        },
+        {
+          "key": "min-raster-dpi",
+          "value": 300
+        },
+        {
+          "key": "color-model",
+          "value": [
+            "pantone-c"
+          ]
+        },
+        {
+          "key": "min-line",
+          "value": 0.15
+        },
+        {
+          "key": "min-knockout",
+          "value": 0.15
+        },
+        {
+          "key": "min-raster-density",
+          "value": 20
+        },
+        {
+          "key": "manual-note",
+          "value": "Допуск подбора цвета Pantone — до 25%; возможны краски Heraeus."
+        },
+        {
+          "key": "manual-note",
+          "value": "Растровые изображения — в масштабе 1:1 (требование к масштабу проверяет технолог)."
+        },
+        {
+          "key": "manual-note",
+          "value": "Печать «в край» требует вылета за линию реза/край изделия; параметры — по виду нанесения."
+        },
+        {
+          "key": "manual-note",
+          "value": "Невидимые и заблокированные слои и объекты запрещены; важную информацию — на удалении от края."
+        }
+      ]
+    },
+    {
+      "id": "HC",
+      "name": "Холодный деколь",
+      "group": "Деколь",
+      "codes": "HC1–HC2",
+      "parameters": [
+        {
+          "key": "fonts-to-curves"
+        },
+        {
+          "key": "no-transparency"
+        },
+        {
+          "key": "no-gradients"
+        },
+        {
+          "key": "no-hidden-layers"
+        },
+        {
+          "key": "min-raster-dpi",
+          "value": 300
+        },
+        {
+          "key": "color-model",
+          "value": [
+            "pantone-c"
+          ]
+        },
+        {
+          "key": "min-line",
+          "value": 0.2
+        },
+        {
+          "key": "min-knockout",
+          "value": 0.25
+        },
+        {
+          "key": "min-raster-density",
+          "value": 20
+        },
+        {
+          "key": "manual-note",
+          "value": "Допуск подбора цвета Pantone — до 15%."
+        },
+        {
+          "key": "manual-note",
+          "value": "Растровые изображения — в масштабе 1:1 (требование к масштабу проверяет технолог)."
+        },
+        {
+          "key": "manual-note",
+          "value": "Печать «в край» требует вылета за линию реза/край изделия; параметры — по виду нанесения."
+        },
+        {
+          "key": "manual-note",
+          "value": "Невидимые и заблокированные слои и объекты запрещены; важную информацию — на удалении от края."
+        }
+      ]
+    },
+    {
+      "id": "SB",
+      "name": "Сублимационная печать (посуда, пледы)",
+      "group": "Сублимация",
+      "codes": "SB1, SB21, SB22, SBR1, SBR2",
+      "parameters": [
+        {
+          "key": "fonts-to-curves"
+        },
+        {
+          "key": "no-transparency"
+        },
+        {
+          "key": "no-gradients"
+        },
+        {
+          "key": "no-hidden-layers"
+        },
+        {
+          "key": "min-raster-dpi",
+          "value": 300
+        },
+        {
+          "key": "color-model",
+          "value": [
+            "cmyk"
+          ]
+        },
+        {
+          "key": "min-line",
+          "value": 0.25
+        },
+        {
+          "key": "min-knockout",
+          "value": 0.3
+        },
+        {
+          "key": "min-raster-density",
+          "value": 8
+        },
+        {
+          "key": "max-ink-sum",
+          "value": 330
+        },
+        {
+          "key": "manual-note",
+          "value": "Полноцвет CMYK; допуск подбора цвета — до 15%."
+        },
+        {
+          "key": "manual-note",
+          "value": "Растровые изображения — в масштабе 1:1 (требование к масштабу проверяет технолог)."
+        },
+        {
+          "key": "manual-note",
+          "value": "Печать «в край» требует вылета за линию реза/край изделия; параметры — по виду нанесения."
+        },
+        {
+          "key": "manual-note",
+          "value": "Невидимые и заблокированные слои и объекты запрещены; важную информацию — на удалении от края."
+        }
+      ]
+    },
+    {
+      "id": "SB3",
+      "name": "Сублимация на лентах",
+      "group": "Сублимация",
+      "codes": "SB3",
+      "parameters": [
+        {
+          "key": "fonts-to-curves"
+        },
+        {
+          "key": "no-transparency"
+        },
+        {
+          "key": "no-gradients"
+        },
+        {
+          "key": "no-hidden-layers"
+        },
+        {
+          "key": "min-raster-dpi",
+          "value": 300
+        },
+        {
+          "key": "color-model",
+          "value": [
+            "cmyk"
+          ]
+        },
+        {
+          "key": "min-line",
+          "value": 0.25
+        },
+        {
+          "key": "min-knockout",
+          "value": 0.3
+        },
+        {
+          "key": "min-raster-density",
+          "value": 8
+        },
+        {
+          "key": "max-ink-sum",
+          "value": 330
+        },
+        {
+          "key": "min-guard-field",
+          "value": 3
+        },
+        {
+          "key": "manual-note",
+          "value": "Охранное поле от края ленты — не менее 3 мм, без значимых элементов."
+        },
+        {
+          "key": "manual-note",
+          "value": "Полноцвет CMYK; допуск подбора цвета — до 15%."
+        },
+        {
+          "key": "manual-note",
+          "value": "Растровые изображения — в масштабе 1:1 (требование к масштабу проверяет технолог)."
+        },
+        {
+          "key": "manual-note",
+          "value": "Печать «в край» требует вылета за линию реза/край изделия; параметры — по виду нанесения."
+        },
+        {
+          "key": "manual-note",
+          "value": "Невидимые и заблокированные слои и объекты запрещены; важную информацию — на удалении от края."
+        }
+      ]
+    },
+    {
+      "id": "LM",
+      "name": "Лазерная гравировка с чернением, шильды",
+      "group": "Лазерная гравировка",
+      "codes": "LM, LB, LRM, LSM",
+      "prototypeMethod": "laser",
+      "parameters": [
+        {
+          "key": "fonts-to-curves"
+        },
+        {
+          "key": "no-transparency"
+        },
+        {
+          "key": "no-gradients"
+        },
+        {
+          "key": "no-hidden-layers"
+        },
+        {
+          "key": "min-raster-dpi",
+          "value": 300
+        },
+        {
+          "key": "color-model",
+          "value": [
+            "none"
+          ]
+        },
+        {
+          "key": "min-line",
+          "value": 0.1
+        },
+        {
+          "key": "min-knockout",
+          "value": 0.2
+        },
+        {
+          "key": "min-guard-field",
+          "value": 2
+        },
+        {
+          "key": "manual-note",
+          "value": "Цвет гравировки зависит от материала."
+        },
+        {
+          "key": "manual-note",
+          "value": "Растровые изображения — в масштабе 1:1 (требование к масштабу проверяет технолог)."
+        },
+        {
+          "key": "manual-note",
+          "value": "Печать «в край» требует вылета за линию реза/край изделия; параметры — по виду нанесения."
+        },
+        {
+          "key": "manual-note",
+          "value": "Невидимые и заблокированные слои и объекты запрещены; важную информацию — на удалении от края."
+        }
+      ]
+    },
+    {
+      "id": "LC",
+      "name": "UV-гравировка и шильды",
+      "group": "Лазерная гравировка",
+      "codes": "LC, LRC, LSP, LSC, LUV",
+      "parameters": [
+        {
+          "key": "fonts-to-curves"
+        },
+        {
+          "key": "no-transparency"
+        },
+        {
+          "key": "no-gradients"
+        },
+        {
+          "key": "no-hidden-layers"
+        },
+        {
+          "key": "min-raster-dpi",
+          "value": 300
+        },
+        {
+          "key": "color-model",
+          "value": [
+            "none"
+          ]
+        },
+        {
+          "key": "min-line",
+          "value": 0.1
+        },
+        {
+          "key": "min-knockout",
+          "value": 0.2
+        },
+        {
+          "key": "min-letter-height",
+          "value": 2
+        },
+        {
+          "key": "manual-note",
+          "value": "Для натуральной кожи, флиса и неопрена — элементы от 1 мм, буквы от 5 мм."
+        },
+        {
+          "key": "manual-note",
+          "value": "Цвет гравировки зависит от материала."
+        },
+        {
+          "key": "manual-note",
+          "value": "Растровые изображения — в масштабе 1:1 (требование к масштабу проверяет технолог)."
+        },
+        {
+          "key": "manual-note",
+          "value": "Печать «в край» требует вылета за линию реза/край изделия; параметры — по виду нанесения."
+        },
+        {
+          "key": "manual-note",
+          "value": "Невидимые и заблокированные слои и объекты запрещены; важную информацию — на удалении от края."
+        }
+      ]
+    },
+    {
+      "id": "LRUV",
+      "name": "Круговая UV-гравировка",
+      "group": "Лазерная гравировка",
+      "codes": "LRUV",
+      "parameters": [
+        {
+          "key": "fonts-to-curves"
+        },
+        {
+          "key": "no-transparency"
+        },
+        {
+          "key": "no-gradients"
+        },
+        {
+          "key": "no-hidden-layers"
+        },
+        {
+          "key": "min-raster-dpi",
+          "value": 300
+        },
+        {
+          "key": "color-model",
+          "value": [
+            "none"
+          ]
+        },
+        {
+          "key": "min-line",
+          "value": 0.2
+        },
+        {
+          "key": "min-knockout",
+          "value": 0.3
+        },
+        {
+          "key": "min-letter-height",
+          "value": 2
+        },
+        {
+          "key": "manual-note",
+          "value": "Для натуральной кожи, флиса и неопрена — элементы от 1 мм, буквы от 5 мм."
+        },
+        {
+          "key": "manual-note",
+          "value": "Цвет гравировки зависит от материала."
+        },
+        {
+          "key": "manual-note",
+          "value": "Растровые изображения — в масштабе 1:1 (требование к масштабу проверяет технолог)."
+        },
+        {
+          "key": "manual-note",
+          "value": "Печать «в край» требует вылета за линию реза/край изделия; параметры — по виду нанесения."
+        },
+        {
+          "key": "manual-note",
+          "value": "Невидимые и заблокированные слои и объекты запрещены; важную информацию — на удалении от края."
+        }
+      ]
+    },
+    {
+      "id": "T1",
+      "name": "Тиснение бесцветное",
+      "group": "Тиснение",
+      "codes": "T1",
+      "parameters": [
+        {
+          "key": "fonts-to-curves"
+        },
+        {
+          "key": "no-transparency"
+        },
+        {
+          "key": "no-gradients"
+        },
+        {
+          "key": "no-hidden-layers"
+        },
+        {
+          "key": "min-raster-dpi",
+          "value": 300
+        },
+        {
+          "key": "color-model",
+          "value": [
+            "none"
+          ]
+        },
+        {
+          "key": "min-line",
+          "value": 0.2
+        },
+        {
+          "key": "min-knockout",
+          "value": 0.3
+        },
+        {
+          "key": "min-guard-field",
+          "value": 18
+        },
+        {
+          "key": "manual-note",
+          "value": "Без пересечений и наложений элементов."
+        },
+        {
+          "key": "manual-note",
+          "value": "Объём нельзя задавать обводкой; линии — замкнутые."
+        },
+        {
+          "key": "manual-note",
+          "value": "Охранное поле от края изделия — не менее 18 мм."
+        },
+        {
+          "key": "manual-note",
+          "value": "Растровые изображения — в масштабе 1:1 (требование к масштабу проверяет технолог)."
+        },
+        {
+          "key": "manual-note",
+          "value": "Печать «в край» требует вылета за линию реза/край изделия; параметры — по виду нанесения."
+        },
+        {
+          "key": "manual-note",
+          "value": "Невидимые и заблокированные слои и объекты запрещены; важную информацию — на удалении от края."
+        }
+      ]
+    },
+    {
+      "id": "T2",
+      "name": "Тиснение фольгой",
+      "group": "Тиснение",
+      "codes": "T2",
+      "parameters": [
+        {
+          "key": "fonts-to-curves"
+        },
+        {
+          "key": "no-transparency"
+        },
+        {
+          "key": "no-gradients"
+        },
+        {
+          "key": "no-hidden-layers"
+        },
+        {
+          "key": "min-raster-dpi",
+          "value": 300
+        },
+        {
+          "key": "color-model",
+          "value": [
+            "none"
+          ]
+        },
+        {
+          "key": "min-line",
+          "value": 0.3
+        },
+        {
+          "key": "min-knockout",
+          "value": 0.5
+        },
+        {
+          "key": "min-guard-field",
+          "value": 18
+        },
+        {
+          "key": "manual-note",
+          "value": "Без пересечений и наложений элементов."
+        },
+        {
+          "key": "manual-note",
+          "value": "Объём нельзя задавать обводкой; линии — замкнутые."
+        },
+        {
+          "key": "manual-note",
+          "value": "Охранное поле от края изделия — не менее 18 мм."
+        },
+        {
+          "key": "manual-note",
+          "value": "Растровые изображения — в масштабе 1:1 (требование к масштабу проверяет технолог)."
+        },
+        {
+          "key": "manual-note",
+          "value": "Печать «в край» требует вылета за линию реза/край изделия; параметры — по виду нанесения."
+        },
+        {
+          "key": "manual-note",
+          "value": "Невидимые и заблокированные слои и объекты запрещены; важную информацию — на удалении от края."
+        }
+      ]
+    },
+    {
+      "id": "T3",
+      "name": "Микротиснение фольгой",
+      "group": "Тиснение",
+      "codes": "T3",
+      "parameters": [
+        {
+          "key": "fonts-to-curves"
+        },
+        {
+          "key": "no-transparency"
+        },
+        {
+          "key": "no-gradients"
+        },
+        {
+          "key": "no-hidden-layers"
+        },
+        {
+          "key": "min-raster-dpi",
+          "value": 300
+        },
+        {
+          "key": "color-model",
+          "value": [
+            "none"
+          ]
+        },
+        {
+          "key": "min-line",
+          "value": 0.3
+        },
+        {
+          "key": "min-element",
+          "value": 2
+        },
+        {
+          "key": "min-knockout",
+          "value": 0.3
+        },
+        {
+          "key": "manual-note",
+          "value": "Пробел в текстуре — от 0,5 мм; граница между текстурами — 0,3 мм."
+        },
+        {
+          "key": "manual-note",
+          "value": "Отступ от края элемента до текстуры — 0,3 мм."
+        },
+        {
+          "key": "manual-note",
+          "value": "Максимум 3 текстуры на клише (по согласованию)."
+        },
+        {
+          "key": "manual-note",
+          "value": "Растровые изображения — в масштабе 1:1 (требование к масштабу проверяет технолог)."
+        },
+        {
+          "key": "manual-note",
+          "value": "Печать «в край» требует вылета за линию реза/край изделия; параметры — по виду нанесения."
+        },
+        {
+          "key": "manual-note",
+          "value": "Невидимые и заблокированные слои и объекты запрещены; важную информацию — на удалении от края."
+        }
+      ]
+    },
+    {
+      "id": "M",
+      "name": "Цифровая печать на вставке, вклейки",
+      "group": "Цифровая печать",
+      "codes": "M1–M3, PP-V1",
+      "parameters": [
+        {
+          "key": "fonts-to-curves"
+        },
+        {
+          "key": "no-transparency"
+        },
+        {
+          "key": "no-gradients"
+        },
+        {
+          "key": "no-hidden-layers"
+        },
+        {
+          "key": "min-raster-dpi",
+          "value": 300
+        },
+        {
+          "key": "color-model",
+          "value": [
+            "cmyk"
+          ]
+        },
+        {
+          "key": "min-line",
+          "value": 0.15
+        },
+        {
+          "key": "min-element",
+          "value": 0.15
+        },
+        {
+          "key": "min-raster-density",
+          "value": 10
+        },
+        {
+          "key": "manual-note",
+          "value": "M3: отступ от края циферблата часов — от 5 мм, вылет — от 2 мм."
+        },
+        {
+          "key": "manual-note",
+          "value": "Допуск подбора цвета CMYK — до 15%."
+        },
+        {
+          "key": "manual-note",
+          "value": "Растровые изображения — в масштабе 1:1 (требование к масштабу проверяет технолог)."
+        },
+        {
+          "key": "manual-note",
+          "value": "Печать «в край» требует вылета за линию реза/край изделия; параметры — по виду нанесения."
+        },
+        {
+          "key": "manual-note",
+          "value": "Невидимые и заблокированные слои и объекты запрещены; важную информацию — на удалении от края."
+        }
+      ]
+    },
+    {
+      "id": "UV",
+      "name": "УФ-печать (стандартная, круговая)",
+      "group": "УФ-печать",
+      "codes": "UV, UVR, UVP",
+      "parameters": [
+        {
+          "key": "fonts-to-curves"
+        },
+        {
+          "key": "no-transparency"
+        },
+        {
+          "key": "no-gradients"
+        },
+        {
+          "key": "no-hidden-layers"
+        },
+        {
+          "key": "min-raster-dpi",
+          "value": 300
+        },
+        {
+          "key": "color-model",
+          "value": [
+            "cmyk",
+            "cmyk-white"
+          ]
+        },
+        {
+          "key": "min-line",
+          "value": 0.15
+        },
+        {
+          "key": "min-knockout",
+          "value": 0.15
+        },
+        {
+          "key": "min-raster-density",
+          "value": 20
+        },
+        {
+          "key": "manual-note",
+          "value": "Софт-тач — элементы от 0,5 мм."
+        },
+        {
+          "key": "manual-note",
+          "value": "Мелкие элементы — разрешение 600–1200 dpi."
+        },
+        {
+          "key": "manual-note",
+          "value": "Допуск подбора цвета — до 15%."
+        },
+        {
+          "key": "manual-note",
+          "value": "Растровые изображения — в масштабе 1:1 (требование к масштабу проверяет технолог)."
+        },
+        {
+          "key": "manual-note",
+          "value": "Печать «в край» требует вылета за линию реза/край изделия; параметры — по виду нанесения."
+        },
+        {
+          "key": "manual-note",
+          "value": "Невидимые и заблокированные слои и объекты запрещены; важную информацию — на удалении от края."
+        }
+      ]
+    },
+    {
+      "id": "UVL",
+      "name": "УФ-печать с лаком",
+      "group": "УФ-печать",
+      "codes": "UVRL, UVL",
+      "parameters": [
+        {
+          "key": "fonts-to-curves"
+        },
+        {
+          "key": "no-transparency"
+        },
+        {
+          "key": "no-gradients"
+        },
+        {
+          "key": "no-hidden-layers"
+        },
+        {
+          "key": "min-raster-dpi",
+          "value": 300
+        },
+        {
+          "key": "color-model",
+          "value": [
+            "cmyk",
+            "cmyk-white"
+          ]
+        },
+        {
+          "key": "min-line",
+          "value": 0.15
+        },
+        {
+          "key": "min-knockout",
+          "value": 0.2
+        },
+        {
+          "key": "min-raster-density",
+          "value": 20
+        },
+        {
+          "key": "manual-note",
+          "value": "Софт-тач — элементы от 0,5 мм."
+        },
+        {
+          "key": "manual-note",
+          "value": "Допуск подбора цвета — до 15%."
+        },
+        {
+          "key": "manual-note",
+          "value": "Растровые изображения — в масштабе 1:1 (требование к масштабу проверяет технолог)."
+        },
+        {
+          "key": "manual-note",
+          "value": "Печать «в край» требует вылета за линию реза/край изделия; параметры — по виду нанесения."
+        },
+        {
+          "key": "manual-note",
+          "value": "Невидимые и заблокированные слои и объекты запрещены; важную информацию — на удалении от края."
+        }
+      ]
+    },
+    {
+      "id": "F1",
+      "name": "Флекс",
+      "group": "Флекс",
+      "codes": "F1",
+      "parameters": [
+        {
+          "key": "fonts-to-curves"
+        },
+        {
+          "key": "no-transparency"
+        },
+        {
+          "key": "no-gradients"
+        },
+        {
+          "key": "no-hidden-layers"
+        },
+        {
+          "key": "min-raster-dpi",
+          "value": 300
+        },
+        {
+          "key": "color-model",
+          "value": [
+            "catalog"
+          ]
+        },
+        {
+          "key": "max-spot-colors",
+          "value": 1
+        },
+        {
+          "key": "min-line",
+          "value": 1
+        },
+        {
+          "key": "min-element",
+          "value": 3
+        },
+        {
+          "key": "min-knockout",
+          "value": 1
+        },
+        {
+          "key": "manual-note",
+          "value": "1 цвет по каталогу; одиночный элемент — от 3 мм."
+        },
+        {
+          "key": "manual-note",
+          "value": "Растровые изображения — в масштабе 1:1 (требование к масштабу проверяет технолог)."
+        },
+        {
+          "key": "manual-note",
+          "value": "Печать «в край» требует вылета за линию реза/край изделия; параметры — по виду нанесения."
+        },
+        {
+          "key": "manual-note",
+          "value": "Невидимые и заблокированные слои и объекты запрещены; важную информацию — на удалении от края."
+        }
+      ]
+    },
+    {
+      "id": "F2",
+      "name": "Флекс (плотные материалы)",
+      "group": "Флекс",
+      "codes": "F2, F3",
+      "parameters": [
+        {
+          "key": "fonts-to-curves"
+        },
+        {
+          "key": "no-transparency"
+        },
+        {
+          "key": "no-gradients"
+        },
+        {
+          "key": "no-hidden-layers"
+        },
+        {
+          "key": "min-raster-dpi",
+          "value": 300
+        },
+        {
+          "key": "color-model",
+          "value": [
+            "catalog"
+          ]
+        },
+        {
+          "key": "max-spot-colors",
+          "value": 1
+        },
+        {
+          "key": "min-line",
+          "value": 2
+        },
+        {
+          "key": "min-element",
+          "value": 3
+        },
+        {
+          "key": "min-knockout",
+          "value": 2
+        },
+        {
+          "key": "manual-note",
+          "value": "1 цвет по каталогу; одиночный элемент — от 3 мм."
+        },
+        {
+          "key": "manual-note",
+          "value": "Растровые изображения — в масштабе 1:1 (требование к масштабу проверяет технолог)."
+        },
+        {
+          "key": "manual-note",
+          "value": "Печать «в край» требует вылета за линию реза/край изделия; параметры — по виду нанесения."
+        },
+        {
+          "key": "manual-note",
+          "value": "Невидимые и заблокированные слои и объекты запрещены; важную информацию — на удалении от края."
+        }
+      ]
+    },
+    {
+      "id": "FS",
+      "name": "Флекстран",
+      "group": "Флекс",
+      "codes": "FS",
+      "parameters": [
+        {
+          "key": "fonts-to-curves"
+        },
+        {
+          "key": "no-transparency"
+        },
+        {
+          "key": "no-gradients"
+        },
+        {
+          "key": "no-hidden-layers"
+        },
+        {
+          "key": "min-raster-dpi",
+          "value": 300
+        },
+        {
+          "key": "color-model",
+          "value": [
+            "catalog"
+          ]
+        },
+        {
+          "key": "max-spot-colors",
+          "value": 1
+        },
+        {
+          "key": "min-line",
+          "value": 1.5
+        },
+        {
+          "key": "min-element",
+          "value": 1.5
+        },
+        {
+          "key": "min-knockout",
+          "value": 1.5
+        },
+        {
+          "key": "min-letter-height",
+          "value": 5
+        },
+        {
+          "key": "manual-note",
+          "value": "1 цвет по каталогу."
+        },
+        {
+          "key": "manual-note",
+          "value": "Растровые изображения — в масштабе 1:1 (требование к масштабу проверяет технолог)."
+        },
+        {
+          "key": "manual-note",
+          "value": "Печать «в край» требует вылета за линию реза/край изделия; параметры — по виду нанесения."
+        },
+        {
+          "key": "manual-note",
+          "value": "Невидимые и заблокированные слои и объекты запрещены; важную информацию — на удалении от края."
+        }
+      ]
+    },
+    {
+      "id": "SL",
+      "name": "Наклейки (бумажные, ПВХ)",
+      "group": "Наклейки",
+      "codes": "SL1, SL2",
+      "parameters": [
+        {
+          "key": "fonts-to-curves"
+        },
+        {
+          "key": "no-transparency"
+        },
+        {
+          "key": "no-gradients"
+        },
+        {
+          "key": "no-hidden-layers"
+        },
+        {
+          "key": "min-raster-dpi",
+          "value": 300
+        },
+        {
+          "key": "color-model",
+          "value": [
+            "cmyk"
+          ]
+        },
+        {
+          "key": "min-line",
+          "value": 0.15
+        },
+        {
+          "key": "min-knockout",
+          "value": 0.2
+        },
+        {
+          "key": "min-raster-density",
+          "value": 10
+        },
+        {
+          "key": "max-ink-sum",
+          "value": 330
+        },
+        {
+          "key": "min-guard-field",
+          "value": 2
+        },
+        {
+          "key": "bleed",
+          "value": 2
+        },
+        {
+          "key": "manual-note",
+          "value": "Основа — белая."
+        },
+        {
+          "key": "manual-note",
+          "value": "Вылет и охранное поле — от 2 мм."
+        },
+        {
+          "key": "manual-note",
+          "value": "Допуск подбора цвета CMYK — до 15%."
+        },
+        {
+          "key": "manual-note",
+          "value": "Растровые изображения — в масштабе 1:1 (требование к масштабу проверяет технолог)."
+        },
+        {
+          "key": "manual-note",
+          "value": "Печать «в край» требует вылета за линию реза/край изделия; параметры — по виду нанесения."
+        },
+        {
+          "key": "manual-note",
+          "value": "Невидимые и заблокированные слои и объекты запрещены; важную информацию — на удалении от края."
+        }
+      ]
+    },
+    {
+      "id": "PS1",
+      "name": "Наклейка под смолой",
+      "group": "Наклейки",
+      "codes": "PS1",
+      "parameters": [
+        {
+          "key": "fonts-to-curves"
+        },
+        {
+          "key": "no-transparency"
+        },
+        {
+          "key": "no-gradients"
+        },
+        {
+          "key": "no-hidden-layers"
+        },
+        {
+          "key": "min-raster-dpi",
+          "value": 300
+        },
+        {
+          "key": "color-model",
+          "value": [
+            "cmyk"
+          ]
+        },
+        {
+          "key": "min-line",
+          "value": 0.15
+        },
+        {
+          "key": "min-knockout",
+          "value": 0.2
+        },
+        {
+          "key": "min-raster-density",
+          "value": 10
+        },
+        {
+          "key": "max-ink-sum",
+          "value": 330
+        },
+        {
+          "key": "min-guard-field",
+          "value": 2
+        },
+        {
+          "key": "bleed",
+          "value": 2
+        },
+        {
+          "key": "manual-note",
+          "value": "Основа — белая."
+        },
+        {
+          "key": "manual-note",
+          "value": "Вылет и охранное поле — от 2 мм."
+        },
+        {
+          "key": "manual-note",
+          "value": "Допуск подбора цвета CMYK — до 15%."
+        },
+        {
+          "key": "manual-note",
+          "value": "Растровые изображения — в масштабе 1:1 (требование к масштабу проверяет технолог)."
+        },
+        {
+          "key": "manual-note",
+          "value": "Печать «в край» требует вылета за линию реза/край изделия; параметры — по виду нанесения."
+        },
+        {
+          "key": "manual-note",
+          "value": "Невидимые и заблокированные слои и объекты запрещены; важную информацию — на удалении от края."
+        }
+      ]
+    },
+    {
+      "id": "DTG",
+      "name": "DTG — прямая печать на ткани",
+      "group": "DTG",
+      "codes": "DTG1–DTG3",
+      "parameters": [
+        {
+          "key": "fonts-to-curves"
+        },
+        {
+          "key": "no-transparency"
+        },
+        {
+          "key": "no-gradients"
+        },
+        {
+          "key": "no-hidden-layers"
+        },
+        {
+          "key": "min-raster-dpi",
+          "value": 300
+        },
+        {
+          "key": "color-model",
+          "value": [
+            "cmyk-white",
+            "cmyk"
+          ]
+        },
+        {
+          "key": "min-line",
+          "value": 0.3
+        },
+        {
+          "key": "min-element",
+          "value": 0.3
+        },
+        {
+          "key": "min-raster-density",
+          "value": 15
+        },
+        {
+          "key": "manual-note",
+          "value": "Допуск подбора цвета — до 15%."
+        },
+        {
+          "key": "manual-note",
+          "value": "Растровые изображения — в масштабе 1:1 (требование к масштабу проверяет технолог)."
+        },
+        {
+          "key": "manual-note",
+          "value": "Печать «в край» требует вылета за линию реза/край изделия; параметры — по виду нанесения."
+        },
+        {
+          "key": "manual-note",
+          "value": "Невидимые и заблокированные слои и объекты запрещены; важную информацию — на удалении от края."
+        }
+      ]
+    },
+    {
+      "id": "DTF",
+      "name": "DTF-печать с трансфером",
+      "group": "DTF",
+      "codes": "DTF1–DTF4",
+      "prototypeMethod": "dtf",
+      "parameters": [
+        {
+          "key": "fonts-to-curves"
+        },
+        {
+          "key": "no-transparency"
+        },
+        {
+          "key": "no-gradients"
+        },
+        {
+          "key": "no-hidden-layers"
+        },
+        {
+          "key": "min-raster-dpi",
+          "value": 300
+        },
+        {
+          "key": "color-model",
+          "value": [
+            "cmyk-white",
+            "cmyk"
+          ]
+        },
+        {
+          "key": "min-line",
+          "value": 0.6
+        },
+        {
+          "key": "min-element",
+          "value": 2
+        },
+        {
+          "key": "min-knockout",
+          "value": 0.6
+        },
+        {
+          "key": "min-raster-density",
+          "value": 15
+        },
+        {
+          "key": "manual-note",
+          "value": "Одиночный элемент — от 2 мм."
+        },
+        {
+          "key": "manual-note",
+          "value": "Для бумаги и картона — линии/элементы от 1,5 мм, тоньше — только на плашках."
+        },
+        {
+          "key": "manual-note",
+          "value": "Допуск подбора цвета — до 15%."
+        },
+        {
+          "key": "manual-note",
+          "value": "Растровые изображения — в масштабе 1:1 (требование к масштабу проверяет технолог)."
+        },
+        {
+          "key": "manual-note",
+          "value": "Печать «в край» требует вылета за линию реза/край изделия; параметры — по виду нанесения."
+        },
+        {
+          "key": "manual-note",
+          "value": "Невидимые и заблокированные слои и объекты запрещены; важную информацию — на удалении от края."
+        }
+      ]
+    },
+    {
+      "id": "DTFF",
+      "name": "DTF с эффектами",
+      "group": "DTF",
+      "codes": "DTF-F",
+      "parameters": [
+        {
+          "key": "fonts-to-curves"
+        },
+        {
+          "key": "no-transparency"
+        },
+        {
+          "key": "no-gradients"
+        },
+        {
+          "key": "no-hidden-layers"
+        },
+        {
+          "key": "min-raster-dpi",
+          "value": 300
+        },
+        {
+          "key": "color-model",
+          "value": [
+            "catalog"
+          ]
+        },
+        {
+          "key": "max-spot-colors",
+          "value": 2
+        },
+        {
+          "key": "min-line",
+          "value": 1.2
+        },
+        {
+          "key": "min-element",
+          "value": 2
+        },
+        {
+          "key": "min-knockout",
+          "value": 1.2
+        },
+        {
+          "key": "manual-note",
+          "value": "Цвета — золото, серебро."
+        },
+        {
+          "key": "manual-note",
+          "value": "При совмещении с полноцветом на фольгу нужна обводка 4 мм."
+        },
+        {
+          "key": "manual-note",
+          "value": "Растровые изображения — в масштабе 1:1 (требование к масштабу проверяет технолог)."
+        },
+        {
+          "key": "manual-note",
+          "value": "Печать «в край» требует вылета за линию реза/край изделия; параметры — по виду нанесения."
+        },
+        {
+          "key": "manual-note",
+          "value": "Невидимые и заблокированные слои и объекты запрещены; важную информацию — на удалении от края."
+        }
+      ]
+    },
+    {
+      "id": "UVDTF",
+      "name": "UV-DTF-наклейки",
+      "group": "DTF",
+      "codes": "UV-DTF1–2",
+      "parameters": [
+        {
+          "key": "fonts-to-curves"
+        },
+        {
+          "key": "no-transparency"
+        },
+        {
+          "key": "no-gradients"
+        },
+        {
+          "key": "no-hidden-layers"
+        },
+        {
+          "key": "min-raster-dpi",
+          "value": 300
+        },
+        {
+          "key": "color-model",
+          "value": [
+            "cmyk-white",
+            "cmyk"
+          ]
+        },
+        {
+          "key": "min-line",
+          "value": 0.6
+        },
+        {
+          "key": "min-element",
+          "value": 2
+        },
+        {
+          "key": "min-knockout",
+          "value": 0.6
+        },
+        {
+          "key": "min-raster-density",
+          "value": 15
+        },
+        {
+          "key": "manual-note",
+          "value": "Одиночный элемент — от 2 мм."
+        },
+        {
+          "key": "manual-note",
+          "value": "Допуск подбора цвета — до 15%."
+        },
+        {
+          "key": "manual-note",
+          "value": "Растровые изображения — в масштабе 1:1 (требование к масштабу проверяет технолог)."
+        },
+        {
+          "key": "manual-note",
+          "value": "Печать «в край» требует вылета за линию реза/край изделия; параметры — по виду нанесения."
+        },
+        {
+          "key": "manual-note",
+          "value": "Невидимые и заблокированные слои и объекты запрещены; важную информацию — на удалении от края."
+        }
+      ]
+    },
+    {
+      "id": "MS",
+      "name": "Металстикеры (золото, серебро)",
+      "group": "Металстикеры",
+      "codes": "MS1, MS2",
+      "parameters": [
+        {
+          "key": "fonts-to-curves"
+        },
+        {
+          "key": "no-transparency"
+        },
+        {
+          "key": "no-gradients"
+        },
+        {
+          "key": "no-hidden-layers"
+        },
+        {
+          "key": "min-raster-dpi",
+          "value": 300
+        },
+        {
+          "key": "color-model",
+          "value": [
+            "none"
+          ]
+        },
+        {
+          "key": "min-line",
+          "value": 0.1
+        },
+        {
+          "key": "min-knockout",
+          "value": 0.2
+        },
+        {
+          "key": "manual-note",
+          "value": "Элементы менее 3 мм соединять с соседними линией до 0,1 мм."
+        },
+        {
+          "key": "manual-note",
+          "value": "Глянец в макете — чёрный цвет, матовая поверхность — серый."
+        },
+        {
+          "key": "manual-note",
+          "value": "Растровые изображения — в масштабе 1:1 (требование к масштабу проверяет технолог)."
+        },
+        {
+          "key": "manual-note",
+          "value": "Печать «в край» требует вылета за линию реза/край изделия; параметры — по виду нанесения."
+        },
+        {
+          "key": "manual-note",
+          "value": "Невидимые и заблокированные слои и объекты запрещены; важную информацию — на удалении от края."
+        }
+      ]
+    },
+    {
+      "id": "RP",
+      "name": "Печать на лентах, 1 цвет",
+      "group": "Печать на лентах",
+      "codes": "RP1–RP3",
+      "parameters": [
+        {
+          "key": "fonts-to-curves"
+        },
+        {
+          "key": "no-transparency"
+        },
+        {
+          "key": "no-gradients"
+        },
+        {
+          "key": "no-hidden-layers"
+        },
+        {
+          "key": "min-raster-dpi",
+          "value": 300
+        },
+        {
+          "key": "color-model",
+          "value": [
+            "catalog"
+          ]
+        },
+        {
+          "key": "max-spot-colors",
+          "value": 1
+        },
+        {
+          "key": "min-line",
+          "value": 0.25
+        },
+        {
+          "key": "min-knockout",
+          "value": 0.3
+        },
+        {
+          "key": "min-guard-field",
+          "value": 2
+        },
+        {
+          "key": "manual-note",
+          "value": "Охранное поле: по длинной стороне — 2 мм, по короткой (линия реза) — 2 см."
+        },
+        {
+          "key": "manual-note",
+          "value": "Растровые изображения — в масштабе 1:1 (требование к масштабу проверяет технолог)."
+        },
+        {
+          "key": "manual-note",
+          "value": "Печать «в край» требует вылета за линию реза/край изделия; параметры — по виду нанесения."
+        },
+        {
+          "key": "manual-note",
+          "value": "Невидимые и заблокированные слои и объекты запрещены; важную информацию — на удалении от края."
+        }
+      ]
+    }
+  ]
+}
