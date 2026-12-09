@@ -7,6 +7,11 @@
   "engines": {
     "node": ">=22.18"
   },
+  "workspaces": [
+    "backend",
+    "frontend",
+    "layout-service"
+  ],
   "scripts": {
     "test": "node --test \"engine/test/**/*.test.ts\" \"layout/test/**/*.test.ts\" \"layout-service/test/**/*.test.ts\"",
     "typecheck": "tsc --noEmit",
@@ -14,7 +19,10 @@
     "price": "node scripts/price.ts",
     "build": "node scripts/build-web.ts",
     "layout-service": "node layout-service/src/server.ts",
-    "prototype": "node scripts/prototype.ts"
+    "prototype": "node scripts/prototype.ts",
+    "dev:frontend": "npm run dev -w frontend",
+    "dev:backend": "node backend/src/server.js",
+    "dev:layout-service": "npm run dev -w layout-service"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

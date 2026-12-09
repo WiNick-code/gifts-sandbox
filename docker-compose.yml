@@ -47,20 +47,20 @@ services:
   # в .env (LAYOUT_SERVICE_KEY, LAYOUT_ADMIN_KEY). С ключами модуль слушает все интерфейсы,
   # без ключей — только localhost, что внутри контейнера сделало бы его недоступным.
   layout-service:
-    build: ./layout-service
-    # админка пресетов — собранная страница dist/layout-admin.html из репозитория
-    command: sh -c "node /repo/scripts/build-web.ts && node src/server.ts"
+    # Модуль — workspace: образ собирается из корня репозитория (манифесты + корневой lock)
+    build:
+      context: .
+      dockerfile: layout-service/Dockerfile
     environment:
       DATABASE_URL: postgresql://gifts:gifts123@postgres:5432/gifts_layout
       LAYOUT_SERVICE_KEY: ${LAYOUT_SERVICE_KEY:-site-dev-key}
       LAYOUT_ADMIN_KEY: ${LAYOUT_ADMIN_KEY:-admin-dev-key}
       LAYOUT_CORS_ORIGINS: ${LAYOUT_CORS_ORIGINS:-}
-      GIFTS_ROOT: /repo
-      LAYOUT_ADMIN_HTML: /repo/dist/layout-admin.html
     ports:
       - "3002:3002"
     volumes:
-      - ./:/repo
+      # файлы макетов переживают пересоздание контейнера
+      - layout_objects:/app/layout-service/data/objects
     depends_on:
       postgres:
         condition: service_healthy

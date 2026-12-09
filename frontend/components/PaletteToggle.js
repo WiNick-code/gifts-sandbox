@@ -32,7 +32,8 @@ export default function PaletteToggle() {
     <button
       onClick={next}
       title={`Палитра: ${LABEL[palette]} — нажмите для переключения`}
-      className="flex items-center gap-1.5 px-3 py-2 border border-gray-300 rounded-lg text-sm text-gray-600 hover:border-gray-400 transition-colors"
+      // Чип как на демо-страницах песочницы: живёт на тёмной ленте шапки
+      className="flex items-center gap-1.5 px-3 py-2 border border-white/30 rounded-lg text-sm text-white/85 hover:border-white/60 transition-colors"
     >
       <span
         className="inline-block w-3 h-3 rounded-full"

@@ -73,7 +73,7 @@ test('страница настройки акции собирается: ко�
 });
 
 test('палитры: три схемы и переключатель встроены во все страницы', () => {
-  for (const tpl of ['index.html', 'admin.html', 'presets.html', 'promo-edit.html', 'layout.html', 'layout-admin.html']) {
+  for (const tpl of ['index.html', 'admin.html', 'presets.html', 'promo-edit.html', 'layout.html', 'layout-admin.html', 'cart-demo.html']) {
     const html = buildPage(tpl);
     assert.ok(html.includes('[data-palette="green"]'), `${tpl}: нет зелёной палитры`);
     assert.ok(html.includes('[data-palette="red"]'), `${tpl}: нет красной палитры`);
@@ -106,6 +106,19 @@ test('админка пресетов собирается: реестр пар�
   assert.ok(html.includes('const PARAMS'), 'реестр контрольных параметров встроен');
   assert.ok(html.includes('Контрольные параметры') && html.includes('Новый пресет'));
   assert.ok(html.includes('Шелкография, 1 цвет')); // демо-режим начинается с предустановленных
+  assert.ok(html.includes('data-palette-toggle'));
+});
+
+test('демо корзины собирается: автомат сценария и пресеты встроены, меток не осталось', () => {
+  const html = buildPage('cart-demo.html');
+  assert.ok(html.startsWith('<!DOCTYPE html>'));
+  assert.equal(/\/\*__[A-Z]+__\*\//.test(html), false, 'меток сборки не осталось');
+  for (const fn of ['function createScenario', 'function scenarioVerdict', 'function saveWithoutLayout', 'function orderWithRevision', 'function issueCleanPermit', 'function completeScenario', 'const imprintsOf']) {
+    assert.ok(html.includes(fn), `нет ${fn} — автомат сценария не встроен`);
+  }
+  assert.ok(html.includes('function analyzePdf') && html.includes('function checkLayout'), 'ядро проверки встроено');
+  assert.ok(html.includes('Шелкография, 1 цвет'), 'предустановленные пресеты встроены');
+  assert.ok(html.includes('Сохранить корзину без макета') && html.includes('Оформить заказ с доработкой'), 'диалог двух вариантов на месте');
   assert.ok(html.includes('data-palette-toggle'));
 });
 

@@ -86,12 +86,16 @@ if (!process.argv.includes('--no-build')) {
   });
 }
 
-if (!existsSync(join(root, 'backend', 'node_modules', 'express'))) {
-  console.log('Нет зависимостей бэкенда: выполните npm install в каталоге backend/ и перезапустите.');
+if (!existsSync(join(root, 'node_modules', 'express')) && !existsSync(join(root, 'backend', 'node_modules', 'express'))) {
+  console.log('Нет зависимостей бэкенда: выполните npm install в корне репозитория и перезапустите.');
   process.exit(1);
 }
-if (!existsSync(join(root, 'frontend', 'node_modules', 'next', 'dist', 'bin', 'next'))) {
-  console.log('Нет зависимостей фронтенда: выполните npm install в каталоге frontend/ и перезапустите.');
+const nextBin = [
+  join(root, 'node_modules', 'next', 'dist', 'bin', 'next'),
+  join(root, 'frontend', 'node_modules', 'next', 'dist', 'bin', 'next'),
+].find((p) => existsSync(p));
+if (!nextBin) {
+  console.log('Нет зависимостей фронтенда: выполните npm install в корне репозитория и перезапустите.');
   process.exit(1);
 }
 
@@ -145,7 +149,7 @@ start('бэкенд', ['src/server.js'], join(root, 'backend'), {
 await waitFor(`http://127.0.0.1:${BACKEND_PORT}/api/layout/health`, 'бэкенд', 20000);
 
 // 3. Фронтенд: ходит только на бэкенд (цены, сценарий макетов) и калькулятор нанесения.
-start('фронтенд', [join(root, 'frontend', 'node_modules', 'next', 'dist', 'bin', 'next'), 'dev', '-p', String(FRONTEND_PORT)], join(root, 'frontend'), {
+start('фронтенд', [nextBin, 'dev', '-p', String(FRONTEND_PORT)], join(root, 'frontend'), {
   NEXT_PUBLIC_API_URL: `http://localhost:${BACKEND_PORT}`,
 });
 

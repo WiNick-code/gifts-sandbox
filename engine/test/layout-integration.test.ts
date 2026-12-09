@@ -21,9 +21,9 @@ const repoRoot = fileURLToPath(new URL('../../', import.meta.url));
 process.chdir(repoRoot); // engine.js резолвит пути от корня репозитория
 
 // CommonJS-модули бэкенда без деклараций типов; express — зависимость бэкенда
-// (backend/package.json), её требует и layout-routes.js. В CI зависимости бэкенда
-// не ставятся — там эти тесты пропускаются, как PostgreSQL-контракт без базы:
-// прогонять там, где зависимости есть.
+// (backend/package.json, с workspaces ставится в корневой node_modules), её требует
+// и layout-routes.js. В CI зависимости бэкенда не ставятся — там эти тесты
+// пропускаются, как PostgreSQL-контракт без базы: прогонять там, где зависимости есть.
 let makeEngine: any, makeLayoutClient: any, makeLayoutLibrary: any, makeOrderStore: any, makeLayoutRoutes: any;
 let express: any = null;
 try {
@@ -32,14 +32,14 @@ try {
   ({ makeLayoutLibrary } = require('../../backend/src/library.js'));
   ({ makeOrderStore } = require('../../backend/src/orders.js'));
   ({ makeLayoutRoutes } = require('../../backend/src/layout-routes.js'));
-  express = require('../../backend/node_modules/express');
+  express = require('express');
 } catch {
   makeEngine = makeLayoutClient = makeLayoutLibrary = makeOrderStore = makeLayoutRoutes = express = null;
 }
 
 // Обёртка: без зависимостей бэкенда тесты сайта помечаются пропущенными с пояснением.
 const siteTest = (name: string, fn: () => Promise<void>): void => {
-  test(name, { skip: express ? false : 'зависимости бэкенда не установлены (npm ci в каталоге backend/)' }, fn);
+  test(name, { skip: express ? false : 'зависимости бэкенда не установлены (npm install в корне)' }, fn);
 };
 
 type Json = any;

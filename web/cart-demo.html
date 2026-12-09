@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="ru" data-zcode-design>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Сценарий макетов в корзине — демо</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="theme.css">
+<style>
+/* VOICE: та же техническая приёмка, что на странице проверки, но здесь — вся корзина:
+   слева строки с технологиями и макетами, справа оформление с решением модуля.
+   IDEA: страница показывает сценарий целиком — «всё хорошо → заказ с макетами» и
+   «есть несоответствия → сохранить без макета или оформить с доработкой». */
+:root{color-scheme:light dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;font-weight:700;line-height:1.1;text-wrap:balance;margin:0}
+h1{font-size:clamp(26px,3.6vw,38px)}
+.band{padding:clamp(22px,3.6vw,42px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{background:var(--band);color:#fff}
+header p{color:#c5cfe8;max-width:72ch;margin:10px 0 18px}
+button{font:inherit;font-weight:600;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:8px 14px;cursor:pointer}
+button:hover{border-color:var(--contract)}
+button.primary{--on-accent:light-dark(#fff,#14040b);--accent-fill:var(--accent);background:var(--accent-fill);border-color:transparent;color:var(--on-accent)}
+button.primary:hover{filter:brightness(1.06)}
+button.ghost{background:transparent}
+button.sm{min-height:34px;padding:4px 10px;font-size:14px}
+button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.chip{color:#fff;border-color:color-mix(in srgb,#fff 25%,transparent);background:transparent;font-weight:500}
+.cols{display:grid;gap:24px;grid-template-columns:minmax(340px,7fr) minmax(320px,5fr);align-items:start}
+@media(max-width:960px){.cols{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px 22px}
+.card h2{font-size:19px;margin-bottom:4px}
+.card .sub{color:var(--muted);font-size:14px;margin-bottom:14px}
+.line{border:1px solid var(--line);border-radius:12px;padding:16px 18px;background:var(--panel)}
+.line + .line{margin-top:14px}
+.line .head{display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap}
+.line .head h3{font-size:17px}
+.line .f{display:grid;gap:6px;font-size:14px;color:var(--muted);margin-top:10px}
+.line select{font:inherit;font-size:15px;min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:6px 10px;max-width:100%}
+.spec{font-size:13px;color:var(--muted);margin-top:8px;display:flex;flex-wrap:wrap;gap:5px}
+.spec span{background:var(--track);border-radius:999px;padding:2px 9px;white-space:nowrap}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:16px 14px;text-align:center;color:var(--muted);cursor:pointer;transition:border-color .15s,background .15s;margin-top:12px}
+.drop:hover,.drop.over{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 6%,transparent)}
+.drop b{color:var(--ink);font-weight:600}
+.drop input{display:none}
+.layout-box{margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
+.layout-box .name{font-weight:600}
+.layout-box .tag{display:inline-block;margin-left:8px;font-size:12px;font-weight:600;padding:1px 8px;border-radius:999px;background:var(--track);color:var(--muted)}
+.layout-box .tag.ok{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}
+.layout-box .tag.bad{background:color-mix(in srgb,var(--off) 12%,transparent);color:var(--off)}
+.layout-box .tag.warn{background:color-mix(in srgb,var(--plan) 16%,transparent);color:var(--plan)}
+.layout-box .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.issues{display:grid;gap:7px;margin-top:10px}
+.issue{display:flex;gap:9px;align-items:flex-start;border:1px solid var(--line);border-radius:9px;padding:8px 11px;font-size:13.5px}
+.issue .mark{flex-shrink:0;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;margin-top:1px}
+.i-error{border-color:color-mix(in srgb,var(--off) 35%,transparent)}
+.i-error .mark{background:color-mix(in srgb,var(--off) 16%,transparent);color:var(--off)}
+.i-warning{border-color:color-mix(in srgb,var(--plan) 40%,transparent)}
+.i-warning .mark{background:color-mix(in srgb,var(--plan) 18%,transparent);color:var(--plan)}
+.i-manual{opacity:.85}
+.i-manual .mark{background:var(--track);color:var(--muted)}
+.issue .msg{flex:1}
+.issue .req{color:var(--muted);font-size:12.5px}
+.verdict{border-radius:12px;padding:12px 14px;font-weight:600;margin-bottom:14px}
+.v-ok{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok);border:1px solid color-mix(in srgb,var(--ok) 30%,transparent)}
+.v-bad{background:color-mix(in srgb,var(--off) 12%,transparent);color:var(--off);border:1px solid color-mix(in srgb,var(--off) 30%,transparent)}
+.v-skip{background:var(--track);color:var(--muted)}
+.summary{display:flex;gap:8px 16px;flex-wrap:wrap;font-size:14px;color:var(--muted);margin-bottom:14px}
+.summary b{font-weight:600;color:var(--ink)}
+.muted{color:var(--muted);font-size:14px}
+.small{font-size:13px}
+.dlg{border:none;border-radius:16px;padding:0;background:var(--panel);color:var(--ink);max-width:680px;width:calc(100vw - 32px)}
+.dlg::backdrop{background:color-mix(in srgb,#04070f 60%,transparent)}
+.dlg .inner{padding:24px 26px}
+.dlg h2{font-size:21px;margin-bottom:6px}
+.opt{display:block;border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-top:12px;cursor:pointer}
+.opt:hover{border-color:var(--contract)}
+.opt input{accent-color:var(--accent)}
+.opt b{font-weight:700}
+.opt .small{display:block;margin-top:4px}
+.terms{margin-top:14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:12px 14px;max-height:180px;overflow:auto;font-size:13.5px;white-space:pre-line;color:var(--muted)}
+.order{border:1px solid color-mix(in srgb,var(--ok) 35%,transparent);border-radius:12px;padding:16px 18px;background:color-mix(in srgb,var(--ok) 7%,transparent)}
+.order .imp{border-top:1px solid var(--line);margin-top:10px;padding-top:10px;font-size:14px}
+.order .imp + .imp{margin-top:8px}
+.kv{display:flex;gap:8px;flex-wrap:wrap;font-size:13.5px;color:var(--muted);margin-top:4px}
+.kv span{background:var(--track);border-radius:999px;padding:2px 9px}
+footer{color:var(--muted);font-size:14px}footer a{color:var(--contract)}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <h1>Сценарий макетов в корзине</h1>
+  <p>Демо работы внешнего модуля проверки PDF-макетов — целиком в браузере: тот же автомат
+     сценария и то же ядро проверки, что работают в сервисе. Загрузите макеты к строкам корзины,
+     оформите заказ — или получите запрет с двумя вариантами: сохранить корзину без макета
+     или оформить заказ с доработкой. Ничего никуда не отправляется; состояние живёт
+     в этом браузере.</p>
+  <div style="display:flex;gap:12px;flex-wrap:wrap">
+    <button class="chip" data-palette-toggle aria-label="Палитра">◍ Пурпурная</button>
+    <button onclick="location.href='layout.html'">Проверка одного макета</button>
+    <button onclick="location.href='layout-admin.html'">Админка пресетов</button>
+    <button class="ghost" id="resetDemo">Сбросить демо</button>
+  </div>
+</div></header>
+
+<main class="band"><div class="wrap">
+  <div class="cols">
+
+    <div>
+      <div class="card" id="cartCard"><h2>Корзина</h2><p class="sub">Две строки — вымышленные позиции с технологией нанесения. Технологию можно сменить: макет строки модуль перепроверит по новым требованиям.</p><div id="lines"></div></div>
+      <p class="muted" style="margin-top:14px">
+        Демо: товары и цены — вымышленные, «заказ» существует только в этой странице.
+        Рабочая система: бэкенд сайта спрашивает разрешение у сервиса модуля
+        (contract — docs/layout-module.md в репозитории).
+      </p>
+    </div>
+
+    <div class="card" id="checkoutCard">
+      <h2>Оформление</h2>
+      <p class="sub">Разрешение на оформление выдаёт модуль — по состоянию макетов всех строк.</p>
+      <div id="checkout"></div>
+    </div>
+
+  </div>
+</div></main>
+
+<footer class="band" style="padding-top:0"><div class="wrap">
+  <a href="index.html">Витрина расчёта</a> · <a href="layout.html">Проверка макета</a> · <a href="layout-admin.html">Админка пресетов</a> · <a href="https://gifts.ru/nanesenie-logotipa/specifications">Техтребования gifts.ru</a> · <a href="https://github.com/WiNick-code/gifts-sandbox">github.com/WiNick-code/gifts-sandbox</a>
+</div></footer>
+
+<dialog id="blockedDlg" class="dlg" aria-labelledby="bTitle">
+  <form class="inner" method="dialog" onsubmit="return false">
+    <h2 id="bTitle">Оформление запрещено</h2>
+    <p class="muted" id="bWhy"></p>
+    <label class="opt"><input type="radio" name="opt" value="save" checked>
+      <b>Сохранить корзину без макета</b>
+      <span class="small">Макеты с несоответствиями снимаются, отчёты остаются — исправьте макет и запустите проверку снова.</span>
+    </label>
+    <label class="opt"><input type="radio" name="opt" value="revision">
+      <b>Оформить заказ с доработкой макета</b>
+      <span class="small">Дизайнеры поставщика устранят несоответствия; срок и стоимость сообщит менеджер.</span>
+    </label>
+    <div id="revisionBox" hidden>
+      <div class="terms" id="termsText"></div>
+      <label class="opt" style="margin-top:10px"><input type="checkbox" id="consent">
+        <b>Согласен с условиями доработки</b>
+        <span class="small">Без согласия кнопка неактивна — согласие привязано к версии условий.</span>
+      </label>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap">
+      <button class="primary" id="decideBtn" disabled>Продолжить</button>
+      <button class="ghost" onclick="document.getElementById('blockedDlg').close()">Вернуться в корзину</button>
+    </div>
+  </form>
+</dialog>
+
+<script>/*__ENGINE__*/</script>
+<script>/*__PALETTE__*/</script>
+<script>
+{
+const DATA = /*__DATA__*/null;
+const presets = DATA.presets; // предустановленные пресеты gifts.ru — те же, что в модуле
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+const pluralRu = (n, one, few, many) => { const m10 = n % 10, m100 = n % 100; return m10 === 1 && m100 !== 11 ? one : m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20) ? few : many; };
+
+// Условия доработки — демо-копия стартового текста модуля (версия 1).
+const TERMS = { version: 1, text: [
+  '1. Заказ оформляется с макетом в том виде, в каком он загружен, вместе с отчётом автоматической проверки.',
+  '2. Доработку выполняют дизайнеры поставщика: устраняют перечисленные несоответствия техническим требованиям, сохраняя идею и композицию макета.',
+  '3. Срок и стоимость доработки зависят от объёма правок — менеджер сообщит их после оценки макета; в производство заказ уходит после согласования.',
+  '4. Исправленный макет направляется вам на утверждение; без утверждения макет в работу не передаётся.',
+].join('\n') };
+
+// Распаковка FlateDecode в браузере: DecompressionStream (zlib-формат).
+async function browserInflate(data) {
+  const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate'));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
+// layoutId — тот же Git-метод, что в сервисе (SHA-256 содержимого), в браузере — WebCrypto.
+async function layoutIdOf(bytes) {
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+// ---- демо-товары: строки корзины ----
+const GOODS = [
+  { lineId: 'L1', name: 'Кружка керамика 350 мл', qty: 50, defaultPreset: 'SH' },
+  { lineId: 'L2', name: 'Ручка шариковая, металл', qty: 100, defaultPreset: 'I' },
+];
+
+// ---- состояние демо (localStorage) ----
+const KEY = 'gifts.cart-demo.v1';
+let demo = null;         // { scenario, order, layouts: {layoutId: {fileName, b64}} }
+function loadDemo() {
+  try { demo = JSON.parse(localStorage.getItem(KEY)); } catch { demo = null; }
+  if (!demo || !demo.scenario || demo.scenario.status === 'completed' && !demo.order) demo = null;
+  if (!demo) resetDemo(false);
+}
+function saveDemo() {
+  try { localStorage.setItem(KEY, JSON.stringify(demo)); }
+  catch { /* квота — демо продолжается в памяти */ }
+}
+function resetDemo(paint = true) {
+  const lines = GOODS.map(g => ({ lineId: g.lineId, presetId: g.defaultPreset }));
+  demo = {
+    scenario: createScenario({ id: crypto.randomUUID(), cartId: 'demo-cart', customerId: 'demo-client', lines, now: new Date().toISOString() }),
+    order: null,
+    layouts: {},
+  };
+  saveDemo();
+  if (paint) render();
+}
+
+// ---- связь с ядром проверки и автоматом сценария ----
+const presetOf = id => presets.find(p => p.id === id);
+const lineCheckOf = (layoutId, preset, report) => ({
+  checkId: layoutId.slice(0, 16) + ':' + preset.id + ':v1',
+  ok: report.ok,
+  issues: report.issues,
+  presetId: preset.id,
+  presetVersion: 1,
+  presetFingerprint: 'demo',
+  checkedAt: new Date().toISOString(),
+});
+async function checkBytes(bytes, preset) {
+  const facts = await analyzePdf(bytes, browserInflate);
+  return checkLayout(facts, preset);
+}
+
+// Загрузка макета в строку: проверить и прикрепить (тот же переход, что в сервисе).
+async function attach(lineId, file) {
+  if (!file) return;
+  if (file.size > 25 * 1024 * 1024) { alert('Файл больше 25 МБ'); return; }
+  const sc = demo.scenario;
+  const line = sc.lines.find(l => l.lineId === lineId);
+  const preset = presetOf(line.presetId);
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const header = String.fromCharCode(...bytes.subarray(0, Math.min(1024, bytes.length)));
+  if (!header.includes('%PDF-')) { alert('Нужен PDF-файл'); return; }
+  const layoutId = await layoutIdOf(bytes); // SHA-256 содержимого — «Git-метод»
+  const report = await checkBytes(bytes, preset);
+  demo.scenario = setLineLayout(sc, lineId, {
+    state: 'attached', layoutId, fileName: file.name, source: 'upload',
+    check: lineCheckOf(layoutId, preset, report),
+  }, new Date().toISOString());
+  try { demo.layouts[layoutId] = { fileName: file.name, b64: btoa(String.fromCharCode(...bytes)) }; } catch { /* большой файл — без персистентности */ }
+  saveDemo(); render();
+}
+
+// Повторная проверка снятого макета тем же файлом (полный повтор сценария).
+async function recheck(lineId) {
+  const sc = demo.scenario;
+  const line = sc.lines.find(l => l.lineId === lineId);
+  const layout = line.layout;
+  if (!layout || layout.state === 'none') return;
+  const preset = presetOf(line.presetId);
+  const stored = demo.layouts[layout.layoutId];
+  let report;
+  if (stored) {
+    const bytes = Uint8Array.from(atob(stored.b64), c => c.charCodeAt(0));
+    report = await checkBytes(bytes, preset);
+  } else {
+    report = { ok: layout.lastCheck.ok, issues: layout.lastCheck.issues }; // файла нет после перезагрузки — последний отчёт
+  }
+  const check = lineCheckOf(layout.layoutId, preset, report);
+  demo.scenario = setLineLayout(sc, lineId, layout.state === 'detached'
+    ? { state: 'attached', layoutId: layout.layoutId, fileName: layout.fileName, source: layout.source, check }
+    : { state: 'attached', layoutId: layout.layoutId, fileName: layout.fileName, source: layout.source, check },
+  new Date().toISOString());
+  saveDemo(); render();
+}
+
+function removeLayout(lineId) {
+  demo.scenario = setLineLayout(demo.scenario, lineId, { state: 'none' }, new Date().toISOString());
+  saveDemo(); render();
+}
+
+async function changePreset(lineId, presetId) {
+  demo.scenario = syncLines(demo.scenario, demo.scenario.lines.map(l => l.lineId === lineId ? { lineId, presetId } : { lineId: l.lineId, presetId: l.presetId }), new Date().toISOString());
+  saveDemo(); render();
+  // технология сменилась — прикреплённый макет модуль перепроверяет по новым требованиям
+  const line = demo.scenario.lines.find(l => l.lineId === lineId);
+  if (line.layout.state === 'attached') await recheck(lineId);
+}
+
+// ---- оформление: разрешение спрашивает автомат сценария ----
+let permit = null; // действующее разрешение {token, mode}
+function resolveScenario() {
+  const sc = demo.scenario;
+  const verdict = scenarioVerdict(sc);
+  if (verdict.blocked) { openBlocked(verdict); return; }
+  // разрешение живёт в сценарии (сервис хранит его у себя) — страница хранит тот же объект
+  demo.scenario = issueCleanPermit(sc, crypto.randomUUID(), new Date().toISOString());
+  permit = demo.scenario.permit;
+  saveDemo(); render();
+}
+function decide(choice) {
+  const now = new Date().toISOString();
+  if (choice === 'save') {
+    demo.scenario = saveWithoutLayout(demo.scenario, now);
+  } else {
+    demo.scenario = orderWithRevision(demo.scenario, {
+      termsVersion: TERMS.version, termsFingerprint: hashString(TERMS.text), currentTermsVersion: TERMS.version,
+      token: crypto.randomUUID(),
+    }, now);
+    permit = demo.scenario.permit;
+  }
+  saveDemo(); render();
+}
+function completeOrder() {
+  if (!permit) return;
+  const n = (Number(localStorage.getItem('gifts.cart-demo.ord') || 0) || 0) + 1;
+  localStorage.setItem('gifts.cart-demo.ord', String(n));
+  const sc = completeScenario(demo.scenario, { token: permit.token, orderId: 'DEMO-ORD-' + n }, new Date().toISOString());
+  demo.scenario = sc;
+  demo.order = { orderId: sc.orderId, mode: sc.permit?.mode ?? permit.mode, iteration: sc.iteration, agreement: sc.permit?.agreement ?? null, imprints: imprintsOf(sc).map(im => ({ ...im, presetName: presetOf(im.presetId)?.name ?? im.presetId })) };
+  permit = null;
+  saveDemo(); render();
+}
+
+// ---- диалог запрета: ровно два варианта ----
+function openBlocked(verdict) {
+  $('bWhy').textContent = 'Макеты ' + pluralRu(verdict.failing.length, 'строки', 'строк', 'строк') +
+    ' не прошли проверку — ' + verdict.failing.map(f => f.fileName).join(', ') + '. Модуль предлагает два варианта:';
+  $('termsText').textContent = TERMS.text;
+  $('consent').checked = false;
+  syncDecide();
+  $('blockedDlg').showModal();
+}
+function syncDecide() {
+  const opt = document.querySelector('input[name=opt]:checked')?.value;
+  $('revisionBox').hidden = opt !== 'revision';
+  $('decideBtn').disabled = opt === 'revision' && !$('consent').checked;
+}
+document.addEventListener('change', e => { if (e.target.name === 'opt' || e.target.id === 'consent') syncDecide(); });
+$('decideBtn').addEventListener('click', () => {
+  const opt = document.querySelector('input[name=opt]:checked')?.value;
+  $('blockedDlg').close();
+  decide(opt);
+});
+
+// ---- отрисовка ----
+const SEV = { error: '✗', warning: '≈', manual: '○' };
+const issuesHtml = (issues, limit = 0) => {
+  const list = limit ? issues.slice(0, limit) : issues;
+  return '<div class="issues">' + list.map(i => `<div class="issue i-${i.severity}">
+    <span class="mark">${SEV[i.severity]}</span>
+    <span class="msg">${esc(i.message)}${i.expected ? ` <span class="req">(требование: ${esc(i.expected)}${i.actual ? ', в макете: ' + esc(i.actual) : ''})</span>` : ''}</span>
+  </div>`).join('') + (limit && issues.length > limit ? `<div class="muted small">…и ещё ${issues.length - limit}` : '') + '</div>';
+};
+
+function renderLines() {
+  const groups = new Map();
+  for (const t of presets) { if (!groups.has(t.group)) groups.set(t.group, []); groups.get(t.group).push(t); }
+  $('lines').innerHTML = GOODS.map(g => {
+    const line = demo.scenario.lines.find(l => l.lineId === g.lineId);
+    const preset = presetOf(line.presetId);
+    const layout = line.layout;
+    const check = layout?.state === 'attached' ? layout.check : layout?.state === 'detached' ? layout.lastCheck : null;
+    const opts = [...groups.entries()].map(([gr, list]) =>
+      `<optgroup label="${esc(gr)}">` + list.map(t => `<option value="${esc(t.id)}" ${t.id === preset.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('') + `</optgroup>`).join('');
+    const chips = preset.parameters.filter(p => p.key !== 'manual-note').slice(0, 5).map(p => `<span>${esc(describeParameter(p))}</span>`).join('');
+    let box = '';
+    if (layout?.state === 'attached') {
+      const tag = check.ok ? '<span class="tag ok">прошёл проверку</span>' : '<span class="tag bad">есть несоответствия</span>';
+      box = `<div class="layout-box">
+        <span class="name">${esc(layout.fileName)}</span>${tag}
+        ${issuesHtml(check.issues, 3)}
+        <div class="acts">
+          <button class="sm" data-act="replace" data-line="${g.lineId}">Заменить макет</button>
+          <button class="sm ghost" data-act="remove" data-line="${g.lineId}">Убрать макет</button>
+        </div>
+      </div>`;
+    } else if (layout?.state === 'detached') {
+      box = `<div class="layout-box">
+        <span class="name">${esc(layout.fileName)}</span><span class="tag warn">снят — корзина сохранена без макета</span>
+        ${issuesHtml(layout.lastCheck.issues, 3)}
+        <div class="acts">
+          <button class="sm" data-act="replace" data-line="${g.lineId}">Загрузить исправленный PDF</button>
+          <button class="sm" data-act="recheck" data-line="${g.lineId}" title="Проверить тот же файл по текущим требованиям">Проверить снова</button>
+        </div>
+      </div>`;
+    } else {
+      box = `<label class="drop" data-drop="${g.lineId}">
+        <b>Выберите PDF-макет</b> или перетащите его сюда
+        <div class="small" style="margin-top:2px">до 25 МБ · проверка в браузере</div>
+        <input type="file" accept="application/pdf,.pdf" data-file="${g.lineId}">
+      </label>`;
+    }
+    return `<div class="line">
+      <div class="head"><h3>${esc(g.name)}</h3><span class="muted small">${g.qty} шт.</span></div>
+      <label class="f">Технология нанесения
+        <select data-preset="${g.lineId}">${opts}</select>
+      </label>
+      <div class="spec">${chips}<span>${preset.manualCount ?? preset.parameters.filter(p => p.key === 'manual-note').length} ${pluralRu(preset.parameters.filter(p => p.key === 'manual-note').length, 'пункт', 'пункта', 'пунктов')} — технолог</span></div>
+      ${box}
+    </div>`;
+  }).join('');
+}
+
+function renderCheckout() {
+  const sc = demo.scenario;
+  if (demo.order) {
+    const o = demo.order;
+    $('checkout').innerHTML = `<div class="order">
+      <div style="font-weight:700;color:var(--ok)">Заказ ${esc(o.orderId)} оформлен</div>
+      <div class="kv"><span>режим: ${o.mode === 'revision' ? 'с доработкой макета' : o.mode === 'clean' ? 'макеты прошли проверку' : 'без макетов'}</span><span>попытка ${o.iteration}</span>${o.agreement ? `<span>согласие: условия v${o.agreement.termsVersion}</span>` : ''}</div>
+      ${o.imprints.length ? o.imprints.map(m => `<div class="imp">
+        <b>${esc(m.fileName)}</b> — ${esc(m.presetName)}${m.needsRevision ? ' <span style="color:var(--plan)">· на доработку дизайнерам</span>' : ''}
+        <div class="kv"><span>${m.check.ok ? 'прошёл проверку' : 'несоответствий: ' + m.check.issues.filter(i => i.severity === 'error').length}</span><span>объект ${esc(m.layoutId.slice(0, 10))}…</span></div>
+      </div>`).join('') : '<p class="muted small" style="margin-top:8px">Макетов в заказе нет — логотип проверит технолог.</p>'}
+      <div style="margin-top:14px"><button class="primary" id="newOrder">Новый заказ</button></div>
+    </div>`;
+    $('newOrder').addEventListener('click', () => resetDemo());
+    return;
+  }
+  const verdict = scenarioVerdict(sc);
+  const attached = verdict.attached, failing = verdict.failing.length;
+  const head = failing
+    ? `<div class="verdict v-bad">✗ Оформление запрещено: ${failing} ${pluralRu(failing, 'макет', 'макета', 'макетов')} с несоответствиями</div>`
+    : attached
+      ? `<div class="verdict v-ok">✓ Все макеты прошли проверку — оформление разрешено</div>`
+      : `<div class="verdict v-skip">Макетов нет — строки проверит технолог</div>`;
+  const permitBox = permit
+    ? `<div class="kv" style="margin-bottom:12px"><span>разрешение: ${permit.mode === 'revision' ? 'с доработкой' : permit.mode}</span></div>`
+    : '';
+  $('checkout').innerHTML = head + permitBox + `
+    <div class="summary">
+      <span>Строк: <b>${sc.lines.length}</b></span>
+      <span>С макетами: <b>${attached}</b></span>
+      <span>Снято: <b>${verdict.detached}</b></span>
+      <span>Попытка: <b>${sc.iteration}</b></span>
+    </div>
+    ${failing ? `<p class="muted small" style="margin-bottom:12px">Решение выбирает клиент: сохранить корзину без макета или оформить заказ с доработкой силами дизайнеров поставщика.</p>` : ''}
+    <button class="primary" style="width:100%" id="checkoutBtn">${permit ? 'Создать заказ' : 'Оформить заказ'}</button>
+    ${permit ? '' : '<p class="muted small" style="margin-top:8px">Кнопка запросит у модуля разрешение по текущим макетам.</p>'}
+  `;
+  $('checkoutBtn').addEventListener('click', () => (permit ? completeOrder() : resolveScenario()));
+}
+
+function render() { renderLines(); renderCheckout(); }
+
+// ---- события ----
+document.addEventListener('change', e => {
+  const sel = e.target.closest('[data-preset]');
+  if (sel) { changePreset(sel.dataset.preset, sel.value); return; }
+  const file = e.target.closest('[data-file]');
+  if (file) attach(file.dataset.file, file.files[0]);
+});
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]');
+  if (!b) return;
+  const lineId = b.dataset.line;
+  if (b.dataset.act === 'remove') removeLayout(lineId);
+  if (b.dataset.act === 'recheck') recheck(lineId);
+  if (b.dataset.act === 'replace') { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'application/pdf,.pdf'; inp.onchange = () => attach(lineId, inp.files[0]); inp.click(); }
+});
+document.addEventListener('dragover', e => { const d = e.target.closest('[data-drop]'); if (d) { e.preventDefault(); d.classList.add('over'); } });
+document.addEventListener('dragleave', e => { const d = e.target.closest('[data-drop]'); if (d) d.classList.remove('over'); });
+document.addEventListener('drop', e => {
+  const d = e.target.closest('[data-drop]');
+  if (!d) return;
+  e.preventDefault(); d.classList.remove('over');
+  attach(d.dataset.drop, e.dataTransfer.files[0]);
+});
+$('resetDemo').addEventListener('click', () => { localStorage.removeItem(KEY); resetDemo(); });
+
+loadDemo();
+render();
+}
+</script>
+</body>
+</html>

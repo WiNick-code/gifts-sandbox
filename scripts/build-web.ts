@@ -37,8 +37,9 @@ export function bundleData(): string {
 
 // Модуль проверки макетов (layout/) — как ядро движка, самодостаточным куском: парсер PDF,
 // анализ фактов, реестр контрольных параметров, пресеты и сопоставление с ними.
+// Сценарий корзины входит для демо-страницы: её автомат — тот же код, что в сервисе.
 // Файлы только с типами не входят.
-const LAYOUT_MODULES = ['pdf', 'analyze', 'issues', 'params', 'preset', 'check'];
+const LAYOUT_MODULES = ['pdf', 'analyze', 'issues', 'params', 'preset', 'check', 'scenario'];
 
 export function bundleLayout(): string {
   return LAYOUT_MODULES.map((m) => {
@@ -60,8 +61,9 @@ export function bundleLayoutSpecs(): string {
 
 // Страница с движком: витрина, админка акций, пресеты механик и настройка акции
 // собираются одинаково: общий движок + данные + палитра + переключатель палитры.
-// Страницы проверки макета и админки пресетов — тот же рецепт, но с ядром layout/ и сидом пресетов.
-const LAYOUT_PAGES = new Set(['layout.html', 'layout-admin.html']);
+// Страницы проверки макета, админки пресетов и демо корзины — тот же рецепт,
+// но с ядром layout/ и сидом пресетов.
+const LAYOUT_PAGES = new Set(['layout.html', 'layout-admin.html', 'cart-demo.html']);
 
 export function buildPage(template = 'index.html'): string {
   const tpl = readFileSync(join(root, 'web', template), 'utf8');
@@ -105,6 +107,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     ['promo-edit.html', 'promo-edit.html'], // настройка акции
     ['layout.html', 'layout.html'], // проверка макета нанесения
     ['layout-admin.html', 'layout-admin.html'], // админка пресетов техтребований (модуль проверки макетов)
+    ['cart-demo.html', 'cart-demo.html'], // демо сценария корзины с макетами (всё в браузере)
   ]) {
     const html = buildPage(template);
     writeFileSync(join(root, 'dist', name), html);
