@@ -20,13 +20,27 @@ const require = createRequire(import.meta.url);
 const repoRoot = fileURLToPath(new URL('../../', import.meta.url));
 process.chdir(repoRoot); // engine.js резолвит пути от корня репозитория
 
-const { makeEngine } = require('../../backend/src/engine.js');
-const { makeLayoutClient } = require('../../backend/src/layout-client.js');
-const { makeLayoutLibrary } = require('../../backend/src/library.js');
-const { makeOrderStore } = require('../../backend/src/orders.js');
-const { makeLayoutRoutes } = require('../../backend/src/layout-routes.js');
 // CommonJS-модули бэкенда без деклараций типов; express — зависимость бэкенда
-const express: any = require('../../backend/node_modules/express');
+// (backend/package.json), её требует и layout-routes.js. В CI зависимости бэкенда
+// не ставятся — там эти тесты пропускаются, как PostgreSQL-контракт без базы:
+// прогонять там, где зависимости есть.
+let makeEngine: any, makeLayoutClient: any, makeLayoutLibrary: any, makeOrderStore: any, makeLayoutRoutes: any;
+let express: any = null;
+try {
+  ({ makeEngine } = require('../../backend/src/engine.js'));
+  ({ makeLayoutClient } = require('../../backend/src/layout-client.js'));
+  ({ makeLayoutLibrary } = require('../../backend/src/library.js'));
+  ({ makeOrderStore } = require('../../backend/src/orders.js'));
+  ({ makeLayoutRoutes } = require('../../backend/src/layout-routes.js'));
+  express = require('../../backend/node_modules/express');
+} catch {
+  makeEngine = makeLayoutClient = makeLayoutLibrary = makeOrderStore = makeLayoutRoutes = express = null;
+}
+
+// Обёртка: без зависимостей бэкенда тесты сайта помечаются пропущенными с пояснением.
+const siteTest = (name: string, fn: () => Promise<void>): void => {
+  test(name, { skip: express ? false : 'зависимости бэкенда не установлены (npm ci в каталоге backend/)' }, fn);
+};
 
 type Json = any;
 interface Site {
@@ -114,7 +128,7 @@ async function scenarioWithLayout(site: Site, cartId: string, customerId: string
   return { id, attached: attached.json };
 }
 
-test('без модуля: корзина без макетов оформляется, макеты недоступны — и сайт об этом говорит', async () => {
+siteTest('без модуля: корзина без макетов оформляется, макеты недоступны — и сайт об этом говорит', async () => {
   const site = await startSite(null);
   try {
     const health = await site.call('GET', '/api/layout/health');
@@ -141,7 +155,7 @@ test('без модуля: корзина без макетов оформляе
   }
 });
 
-test('сайт отдаёт каталог модуля: активные пресеты со сводкой требований', async () => {
+siteTest('сайт отдаёт каталог модуля: активные пресеты со сводкой требований', async () => {
   const site = await siteWithModule();
   const health = await site.call('GET', '/api/layout/health');
   assert.deepEqual(health.json, { configured: true, ok: true, source: 'file' });
@@ -157,7 +171,7 @@ test('сайт отдаёт каталог модуля: активные пре
   assert.equal((await site.call('GET', '/api/layout/terms')).json.version, 1);
 });
 
-test('сценарий «ошибки → сохранить корзину без макета → повторная проверка → заказ с макетом»', async () => {
+siteTest('сценарий «ошибки → сохранить корзину без макета → повторная проверка → заказ с макетом»', async () => {
   const site = await siteWithModule();
   const { id, attached } = await scenarioWithLayout(site, 'cart-1', 'C-101', bad, 'logo.pdf');
   assert.equal(attached.report.ok, false);
@@ -240,7 +254,7 @@ test('сценарий «ошибки → сохранить корзину бе
   assert.equal(again.json.code, 'scenario-completed');
 });
 
-test('сценарий «оформить заказ с доработкой макета»: только с согласием на действующие условия', async () => {
+siteTest('сценарий «оформить заказ с доработкой макета»: только с согласием на действующие условия', async () => {
   const site = await siteWithModule();
   const { id } = await scenarioWithLayout(site, 'cart-2', 'C-101', bad, 'logo.pdf');
 
@@ -292,7 +306,7 @@ test('сценарий «оформить заказ с доработкой м�
   assert.equal(done.json.scenario.decisions[0].agreement.termsVersion, 1);
 });
 
-test('оформление с доработкой не обходит условия оплаты: кредитный лимит — 409, сценарий ждёт повтор', async () => {
+siteTest('оформление с доработкой не обходит условия оплаты: кредитный лимит — 409, сценарий ждёт повтор', async () => {
   const site = await siteWithModule();
   const { id } = await scenarioWithLayout(site, 'cart-3', 'C-102', bad, 'logo.pdf');
   const launch = (extra: Record<string, unknown>) =>
@@ -314,7 +328,7 @@ test('оформление с доработкой не обходит усло�
   assert.equal(order.json.needsLayoutRevision, true);
 });
 
-test('сайт не доверяет фронту: состав заказа сверяется со сценарием, чужие корзина и клиент не проходят', async () => {
+siteTest('сайт не доверяет фронту: состав заказа сверяется со сценарием, чужие корзина и клиент не проходят', async () => {
   const site = await siteWithModule();
   const { id } = await scenarioWithLayout(site, 'cart-4', 'C-101', bad, 'logo.pdf');
 
@@ -348,7 +362,7 @@ test('сайт не доверяет фронту: состав заказа с�
   assert.deepEqual(after.json.scenario.lines.map((l: { lineId: string }) => l.lineId), ['L2']);
 });
 
-test('кабинет: проверка макета по пресету, «Мои макеты» — только прошедшие проверку', async () => {
+siteTest('кабинет: проверка макета по пресету, «Мои макеты» — только прошедшие проверку', async () => {
   const site = await siteWithModule();
   // свои копии файлов (комментарий в хвосте PDF меняет хеш): объект — свой, имя — как загрузили
   const badLk = Buffer.concat([bad, Buffer.from('\n% кабинет\n')]);
@@ -387,7 +401,7 @@ test('кабинет: проверка макета по пресету, «Мо�
   assert.equal((await site.call('GET', '/api/layout/library?customerId=C-101')).json.length, 0);
 });
 
-test('корзина без макета: повторное решение обновляет ту же запись, удаление — явное', async () => {
+siteTest('корзина без макета: повторное решение обновляет ту же запись, удаление — явное', async () => {
   const site = await siteWithModule();
   const opened = await site.call('POST', '/api/layout/scenarios', { cartId: 'cart-6', customerId: 'C-101', lines: [{ lineId: 'L1', presetId: 'SH' }] });
   const { id } = opened.json.scenario;
@@ -420,7 +434,7 @@ test('корзина без макета: повторное решение об
   assert.equal((await site.call('GET', '/api/carts/saved?customerId=C-101')).json.length, 0);
 });
 
-test('архив технологии: начатая корзина оформляется как была, новой корзине её не предлагают', async () => {
+siteTest('архив технологии: начатая корзина оформляется как была, новой корзине её не предлагают', async () => {
   // отдельный пресет: SH нужен остальным тестам
   await moduleService.createPreset(
     { id: 'retired-tech', name: 'Старая техника', group: 'Прочее', codes: 'OLD', parameters: [{ key: 'fonts-to-curves' }] },
