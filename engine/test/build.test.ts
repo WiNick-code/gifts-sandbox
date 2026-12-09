@@ -73,7 +73,7 @@ test('страница настройки акции собирается: ко�
 });
 
 test('палитры: три схемы и переключатель встроены во все страницы', () => {
-  for (const tpl of ['index.html', 'admin.html', 'presets.html', 'promo-edit.html', 'layout.html', 'layout-admin.html', 'cart-demo.html']) {
+  for (const tpl of ['index.html', 'admin.html', 'presets.html', 'promo-edit.html', 'layout.html', 'layout-admin.html', 'cart-demo.html', 'catalog.html']) {
     const html = buildPage(tpl);
     assert.ok(html.includes('[data-palette="green"]'), `${tpl}: нет зелёной палитры`);
     assert.ok(html.includes('[data-palette="red"]'), `${tpl}: нет красной палитры`);
@@ -106,6 +106,19 @@ test('админка пресетов собирается: реестр пар�
   assert.ok(html.includes('const PARAMS'), 'реестр контрольных параметров встроен');
   assert.ok(html.includes('Контрольные параметры') && html.includes('Новый пресет'));
   assert.ok(html.includes('Шелкография, 1 цвет')); // демо-режим начинается с предустановленных
+  assert.ok(html.includes('data-palette-toggle'));
+});
+
+test('каталог с корзиной собирается: движок, данные прототипа и условия встроены', () => {
+  const html = buildPage('catalog.html');
+  assert.ok(html.startsWith('<!DOCTYPE html>'));
+  assert.equal(/\/\*__[A-Z]+__\*\//.test(html), false, 'меток сборки не осталось');
+  assert.ok(html.includes('function priceCart') && html.includes('function launchOrder'), 'движок цен встроен');
+  assert.ok(html.includes('Ежедневник кожаный'), 'товары прототипа встроены');
+  assert.ok(html.includes('ООО «Альянс Трейд»'), 'клиенты прототипа встроены');
+  assert.ok(html.includes('proto-dishes-10') && html.includes('c100-base-5'), 'условия rules-prototype встроены');
+  assert.ok(html.includes('Поиск: ежедневник'), 'поиск по каталогу на месте');
+  assert.ok(html.includes('В корзину') && html.includes('Оформить заказ'), 'путь покупателя на месте');
   assert.ok(html.includes('data-palette-toggle'));
 });
 

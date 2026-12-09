@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="ru" data-zcode-design>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Каталог и корзина — демо</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="theme.css">
+<style>
+/* VOICE: механики сайта покупателя — поиск, товарные группы, карточка, корзина —
+   но считаются они тем же движком, что на бэкенде прототипа: цены зависят от
+   выбранного клиента и даты. IDEA: показать полный путь «нашёл → выбрал → положил →
+   оформил» без сервера; состояние живёт в браузере. */
+:root{color-scheme:light dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;font-weight:700;line-height:1.1;text-wrap:balance;margin:0}
+h1{font-size:clamp(24px,3.2vw,34px)}
+h2{font-size:19px;margin-bottom:12px}
+a{color:var(--contract)}
+.band{padding:clamp(20px,3.2vw,38px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{background:var(--band);color:#fff}
+header p{color:#c5cfe8;max-width:72ch;margin:10px 0 0}
+.hrow{display:flex;justify-content:space-between;align-items:flex-start;gap:22px;flex-wrap:wrap}
+.hacts{display:flex;align-items:center;gap:10px;flex-wrap:wrap;flex:1;justify-content:flex-end;min-width:280px}
+button{font:inherit;font-weight:600;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:8px 14px;cursor:pointer}
+button:hover{border-color:var(--contract)}
+button.sm{min-height:34px;padding:4px 10px;font-size:14px}
+button:disabled{opacity:.45;cursor:not-allowed}
+.chip{color:#fff;border-color:color-mix(in srgb,#fff 25%,transparent);background:transparent;font-weight:500}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.f{display:grid;gap:5px;font-size:13px;color:var(--muted)}
+header .f{color:#c5cfe8}
+select,input[type=number],input[type=date],input[type=search]{font:inherit;font-size:15px;min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:6px 10px}
+header select,header input{background:color-mix(in srgb,#fff 8%,transparent);border-color:color-mix(in srgb,#fff 30%,transparent);color:#fff}
+header select option{color:#0b1f4b;background:#fff}
+/* поиск с подсказками */
+.search{position:relative;flex:0 1 320px}
+.search input{width:100%}
+.sugg{position:absolute;top:calc(100% + 6px);left:0;right:0;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 28px rgba(4,8,20,.22);z-index:40;overflow:hidden;color:var(--ink)}
+.sugg button{display:block;width:100%;text-align:left;border:none;border-radius:0;background:transparent;min-height:42px;padding:7px 12px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sugg button:hover{background:var(--track)}
+.sugg .meta{color:var(--muted);font-weight:400;font-size:12.5px;margin-left:6px}
+.cartbtn{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid color-mix(in srgb,#fff 25%,transparent);color:#fff;text-decoration:none;font-weight:600}
+.cartbtn:hover{border-color:#fff}
+.cartbtn b{color:#ffd0e0}
+.cartbtn .n{background:var(--accent);color:#fff;border-radius:999px;min-width:22px;height:22px;display:inline-grid;place-items:center;font-size:13px;padding:0 6px}
+/* категории-чипы */
+.cats{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 6px}
+.cats button{min-height:36px;padding:4px 12px;border-radius:999px;font-size:14px;font-weight:500;background:var(--panel)}
+.cats button[aria-pressed=true]{border-color:var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 7%,transparent)}
+.cats .n{color:var(--muted);font-weight:400;margin-left:4px;font-size:12.5px}
+.found{color:var(--muted);font-size:14px;margin:2px 0 14px}
+/* сетка товаров */
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:14px}
+.pcard{display:flex;flex-direction:column;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;text-decoration:none;color:inherit;cursor:pointer}
+.pcard:hover{border-color:var(--contract)}
+.pav{width:52px;height:52px;border-radius:12px;display:grid;place-items:center;background:var(--track);color:var(--ink);font-weight:700;font-family:"Red Hat Display",system-ui,sans-serif}
+.pcard b{font-size:15.5px;line-height:1.3}
+.pcard .meta{color:var(--muted);font-size:12.5px}
+.pcard .cat{font-size:12.5px;color:var(--muted);background:var(--track);border-radius:999px;padding:2px 9px;align-self:flex-start}
+.price{display:flex;align-items:baseline;gap:8px;margin-top:auto}
+.price b{font-size:17px;white-space:nowrap}
+.price s{color:var(--muted);font-size:13.5px}
+.price .tag{font-size:11.5px;font-weight:600;color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,transparent);border-radius:999px;padding:1px 8px;white-space:nowrap;max-width:120px;overflow:hidden;text-overflow:ellipsis}
+.pcard .sm{align-self:flex-start}
+/* карточка товара */
+.crumb{color:var(--muted);font-size:14px;margin-bottom:14px}
+.crumb a{color:var(--contract)}
+.prod{display:grid;grid-template-columns:minmax(280px,5fr) minmax(300px,4fr);gap:24px;align-items:start}
+@media(max-width:900px){.prod{grid-template-columns:1fr}}
+.pmain{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px}
+.pmain .pav{width:72px;height:72px;border-radius:16px;font-size:24px;margin-bottom:14px}
+.pmain h2{font-size:22px}
+.pmain .meta{color:var(--muted);margin:4px 0 12px}
+.attrs{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:14px;margin:14px 0}
+.attrs dt{color:var(--muted)}
+.attrs dd{margin:0}
+.pmain .desc{color:var(--muted);font-size:14.5px}
+.pside{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px;position:sticky;top:16px}
+.kv{display:flex;justify-content:space-between;gap:12px;font-size:14.5px;padding:6px 0;border-bottom:1px solid var(--line)}
+.kv:last-of-type{border-bottom:none}
+.kv span{color:var(--muted)}
+.kv b{white-space:nowrap}
+.qtyrow{display:flex;align-items:center;gap:10px;margin:14px 0}
+.qtyrow input{width:110px;text-align:center}
+.qtyrow .muted{color:var(--muted);font-size:13.5px}
+.primary{--on-accent:light-dark(#fff,#14040b);background:var(--accent);border-color:transparent;color:var(--on-accent);width:100%}
+.primary:hover{filter:brightness(1.06);border-color:transparent}
+.applied{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13.5px;color:var(--muted)}
+.badge{font-size:11.5px;font-weight:700;border-radius:999px;padding:2px 9px}
+.b-contract{background:color-mix(in srgb,var(--contract) 14%,transparent);color:var(--contract)}
+.b-promo{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}
+.b-list{background:var(--track);color:var(--muted)}
+.hint{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--track);border-radius:9px;padding:7px 11px;font-size:13px;color:var(--muted);margin-top:8px}
+details{margin-top:8px}
+summary{cursor:pointer;color:var(--muted);font-size:13.5px}
+.cand{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:5px;font-size:13.5px}
+.cand li{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.cand small{color:var(--muted);display:block}
+.cand .ok{color:var(--ok)}
+.cand .no{color:var(--muted)}
+/* корзина */
+.cols{display:grid;gap:24px;grid-template-columns:minmax(340px,7fr) minmax(300px,5fr);align-items:start}
+@media(max-width:960px){.cols{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px 22px}
+.line{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--panel)}
+.line + .line{margin-top:12px}
+.line .lh{display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap}
+.line .nm{font-weight:600}
+.line .sku{color:var(--muted);font-size:12.5px}
+.line .nums{display:flex;gap:8px 22px;flex-wrap:wrap;font-size:13.5px;color:var(--muted);margin-top:8px}
+.line .nums b{color:var(--ink);font-weight:600}
+.line .nums .fin{color:var(--accent);font-weight:700}
+.qty{display:flex;align-items:center;gap:6px}
+.qty input{width:86px;text-align:center;min-height:36px}
+.x{border:none;background:transparent;color:var(--muted);min-height:36px;padding:0 8px;cursor:pointer;font-size:16px}
+.x:hover{color:var(--off)}
+.empty{color:var(--muted);padding:26px 0;text-align:center}
+.total{font-size:18px}
+.order{border:1px solid color-mix(in srgb,var(--ok) 35%,transparent);border-radius:12px;padding:14px 16px;background:color-mix(in srgb,var(--ok) 7%,transparent);font-size:14px}
+.order + .order{margin-top:10px}
+.st{font-weight:700}
+.st-launched{color:var(--ok)}
+.st-awaiting_prepayment{color:var(--plan)}
+.st-blocked_credit_limit{color:var(--off)}
+footer{color:var(--muted);font-size:14px}
+footer a{color:var(--contract)}
+.muted{color:var(--muted);font-size:14px}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <div class="hrow">
+    <div>
+      <h1>Каталог и корзина</h1>
+      <p>Механики сайта покупателя — целиком в браузере: поиск с подсказками, товарные группы,
+         карточка товара, корзина и оформление. Цены считает тот же движок коммерческих условий,
+         что на бэкенде прототипа: договор и акции подставляются под выбранного клиента и дату.
+         Ничего никуда не отправляется; корзина живёт в этом браузере.</p>
+    </div>
+    <nav class="hacts" aria-label="Действия">
+      <div class="search">
+        <input id="q" type="search" placeholder="Поиск: ежедневник, Parker, посуда…" aria-label="Поиск по каталогу" autocomplete="off">
+        <div id="sugg" class="sugg" hidden></div>
+      </div>
+      <label class="f">Я — клиент
+        <select id="cust"></select>
+      </label>
+      <button class="chip" data-palette-toggle aria-label="Палитра">◍ Пурпурная</button>
+      <a class="cartbtn" href="#/cart" id="cartbtn" title="Перейти в корзину">Корзина <span class="n" id="cartn">0</span></a>
+    </nav>
+  </div>
+</div></header>
+
+<main class="band"><div class="wrap" id="view"></div></main>
+
+<footer class="band"><div class="wrap">
+  <a href="index.html">Витрина расчёта</a> · <a href="cart-demo.html">Макеты в корзине</a> ·
+  <a href="layout.html">Проверка макета</a> · <a href="layout-admin.html">Админка пресетов</a> ·
+  <a href="https://github.com/WiNick-code/gifts-sandbox">github.com/WiNick-code/gifts-sandbox</a>
+  <br>Клиенты, товары и цены — вымышленные. Код и правила — в репозитории песочницы.
+</div></footer>
+
+<script>/*__ENGINE__*/</script>
+<script>/*__PALETTE__*/</script>
+<script>
+{
+const DATA = /*__DATA__*/null;
+const catalog = {
+  products: new Map(DATA.products.map(p => [p.sku, p])),
+  customers: new Map(DATA.customers.map(c => [c.id, c])),
+  terms: DATA.terms
+};
+const termById = new Map(DATA.terms.map(t => [t.id, t]));
+
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+const rub = n => formatRub(n);
+const fd = d => d ? d.split('-').reverse().join('.') : '';
+const SRC = { contract: 'Договор', promo: 'Акция', list: 'Прайс' };
+const ST = { launched: 'Запущен', awaiting_prepayment: 'Ждёт предоплату', blocked_credit_limit: 'Заблокирован: превышен лимит' };
+
+// ---- состояние: корзина и заказы демо живут в localStorage ----
+const KEY = 'gifts.shop.v1';
+const today = () => new Date().toISOString().slice(0, 10);
+let state = null;
+try { state = JSON.parse(localStorage.getItem(KEY)); } catch { state = null; }
+if (!state || !Array.isArray(state.lines) || !Array.isArray(state.orders)) {
+  state = { customerId: 'C-100', date: today(), lines: [], orders: [], debt: 0 };
+}
+if (!catalog.customers.has(state.customerId)) state.customerId = 'C-100';
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* квота — демо продолжается в памяти */ } };
+
+const initials = name => name.split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+const brandOf = p => p.attributes?.['Бренд'] ?? '';
+
+// ---- поиск: подстрока в названии, артикуле, категории, бренде ----
+const norm = s => String(s ?? '').toLowerCase();
+const matchQ = (p, q) => !q || [p.name, p.sku, p.category, brandOf(p)].some(v => norm(v).includes(norm(q)));
+
+// ---- цены: тот же движок, что на бэкенде (priceCart по выбранному клиенту и дате) ----
+function priceLines(lines) {
+  return priceCart(catalog, state.customerId, lines, state.date);
+}
+function priceOne(sku, qty) {
+  return priceLines([{ sku, qty }]).lines[0];
+}
+
+// ---- корзина ----
+function addToCart(sku, qty) {
+  const line = state.lines.find(l => l.sku === sku);
+  if (line) line.qty += qty; else state.lines.push({ sku, qty });
+  save(); render();
+}
+
+// ---- подсказки поиска ----
+function renderSugg() {
+  const q = $('q').value.trim();
+  const box = $('sugg');
+  if (q.length < 2) { box.hidden = true; box.innerHTML = ''; return; }
+  const hits = DATA.products.filter(p => matchQ(p, q)).slice(0, 8);
+  box.innerHTML = hits.map(p =>
+    `<button data-go="${esc(p.sku)}">${esc(p.name)}<span class="meta">${esc(p.sku)} · ${esc(p.category)}</span></button>`).join('')
+    || '<button disabled>Ничего не нашлось</button>';
+  box.hidden = false;
+}
+function hideSugg() { $('sugg').hidden = true; }
+
+// ---- вид: каталог ----
+function viewCatalog() {
+  const cats = new Map();
+  for (const p of DATA.products) cats.set(p.category, (cats.get(p.category) ?? 0) + 1);
+  const catList = [...cats.entries()].sort((a, b) => a[0].localeCompare(b[0], 'ru'));
+  const chips = [`<button data-cat="" aria-pressed="${ui.cat === ''}">Все<span class="n">${DATA.products.length}</span></button>`]
+    .concat(catList.map(([c, n]) => `<button data-cat="${esc(c)}" aria-pressed="${ui.cat === c}">${esc(c)}<span class="n">${n}</span></button>`));
+  const items = DATA.products.filter(p => (ui.cat === '' || p.category === ui.cat) && matchQ(p, ui.q));
+  const cards = items.map(p => {
+    const l = priceOne(p.sku, 1);
+    const cut = l.unitPrice < l.listPrice - 0.005;
+    return `<div class="pcard" data-go="${esc(p.sku)}" role="link" tabindex="0" aria-label="${esc(p.name)} — открыть карточку">
+      <span class="pav" aria-hidden="true">${esc(initials(p.name))}</span>
+      <b>${esc(p.name)}</b>
+      <span class="meta">${esc(p.sku)}${brandOf(p) ? ' · ' + esc(brandOf(p)) : ''}</span>
+      <span class="cat">${esc(p.category)}</span>
+      <span class="price">${cut ? `<s>${rub(l.listPrice)}</s>` : ''}<b>${rub(l.unitPrice)}</b>${cut ? `<span class="tag" title="${esc(l.applied.title)}">${esc(l.applied.title)}</span>` : ''}</span>
+      <button class="sm" data-add="${esc(p.sku)}">В корзину</button>
+    </div>`;
+  }).join('');
+  $('view').innerHTML = `
+    <div class="cats">${chips.join('')}</div>
+    <p class="found">${ui.q ? `По запросу «${esc(ui.q)}» ` : ''}Найдено: ${items.length} из ${DATA.products.length}</p>
+    ${cards ? `<div class="pgrid">${cards}</div>` : '<div class="empty">Ничего не нашлось — попробуйте другой запрос или категорию.</div>'}`;
+}
+
+// ---- вид: карточка товара ----
+function viewProduct(sku) {
+  const p = catalog.products.get(sku);
+  if (!p) { location.hash = '#/'; return; }
+  const qty = Math.max(1, Math.round(ui.pqty) || 1);
+  const l = priceOne(sku, qty);
+  const inCart = state.lines.find(x => x.sku === sku);
+  const attrs = Object.entries(p.attributes ?? {}).filter(([k]) => k !== 'Картинка');
+  const hints = l.candidates.filter(c => c.status === 'not_eligible' && c.reason).slice(0, 3).map(c =>
+    `<div class="hint"><span>${esc(c.title)}: ${esc(c.reason)}</span></div>`).join('');
+  const cands = l.candidates.map(c => `
+    <li><span><span class="${c.status === 'applied' ? 'ok' : 'no'}">${c.status === 'applied' ? '✔' : '·'}</span> ${esc(c.title)}
+      <small>${esc(c.reason ?? '')}</small></span>
+      <span>${c.unitPrice == null ? '' : esc(rub(c.unitPrice))}</span></li>`).join('');
+  $('view').innerHTML = `
+    <p class="crumb"><a href="#/">Каталог</a> / <a href="#/" data-cat-link="${esc(p.category)}">${esc(p.category)}</a> / ${esc(p.name)}</p>
+    <div class="prod">
+      <div class="pmain">
+        <span class="pav" aria-hidden="true">${esc(initials(p.name))}</span>
+        <h2>${esc(p.name)}</h2>
+        <p class="meta">Артикул ${esc(p.sku)}${brandOf(p) ? ' · бренд ' + esc(brandOf(p)) : ''} · ${esc(p.category)}</p>
+        ${attrs.length ? `<dl class="attrs">${attrs.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : ''}
+        <p class="desc">${esc(p.description ?? '')}</p>
+      </div>
+      <div class="pside">
+        <div class="kv"><span>Прайс за ${esc(p.unit ?? 'шт.')}</span><b>${rub(l.listPrice)}</b></div>
+        <div class="kv"><span>Ваша цена за шт.</span><b style="color:var(--accent)">${rub(l.unitPrice)}</b></div>
+        <div class="kv"><span>Сумма за ${qty} ${esc(p.unit ?? 'шт.')}</span><b>${rub(l.total)}</b></div>
+        <div class="applied"><span class="badge b-${l.applied.source}">${SRC[l.applied.source]}</span><span>${esc(l.applied.title)}</span></div>
+        ${hints}
+        <div class="qtyrow">
+          <label class="f">Количество, ${esc(p.unit ?? 'шт.')}<input id="pqty" type="number" min="1" step="1" inputmode="numeric" value="${qty}"></label>
+          <span class="muted" id="psum">${rub(l.total)}</span>
+        </div>
+        <button class="primary" data-addqty="${esc(sku)}">${inCart ? `Добавить ещё — в корзине ${inCart.qty}` : 'Добавить в корзину'}</button>
+        ${cands ? `<details><summary>Почему такая цена</summary><ul class="cand">${cands}</ul></details>` : ''}
+        <p class="muted" style="margin-top:12px"><a href="#/cart">Перейти в корзину</a></p>
+      </div>
+    </div>`;
+}
+
+// ---- вид: корзина ----
+function viewCart() {
+  if (!state.lines.length) {
+    $('view').innerHTML = `<div class="card"><h2>Корзина</h2>
+      <div class="empty">Корзина пуста. <a href="#/">Перейти в каталог</a> — добавьте товары и вернитесь сюда.</div></div>
+      ${ordersBlock()}`;
+    return;
+  }
+  const customer = catalog.customers.get(state.customerId);
+  const priced = priceLines(state.lines);
+  const lines = priced.lines.map((l, i) => {
+    const hints = l.candidates.filter(c => c.status === 'not_eligible' || c.status === 'limit').map(c => {
+      const t = termById.get(c.termId);
+      if (c.status === 'limit')
+        return `<div class="hint"><span>${esc(c.title)}: ${esc(c.reason)}</span><button class="sm" data-setqty="${i}" data-q="${t?.maxQtyPerOrder}">Скорректировать до ${t?.maxQtyPerOrder}</button></div>`;
+      const need = (t?.minQty ?? 0) - l.qty;
+      return `<div class="hint"><span>До «${esc(c.title)}» не хватает ${need} шт.</span><button class="sm" data-setqty="${i}" data-q="${t?.minQty}">Довести до ${t?.minQty}</button></div>`;
+    }).join('');
+    const cands = l.candidates.filter(c => c.status !== 'not_eligible' || c.reason).map(c => `
+      <li><span><span class="${c.status === 'applied' ? 'ok' : 'no'}">${c.status === 'applied' ? '✔' : '·'}</span> ${esc(c.title)}
+        <small>${esc(c.reason ?? '')}${c.document ? ' · договор ' + esc(c.document.number ?? '') + ' от ' + esc(fd(c.document.date)) : ''}</small></span>
+        <span>${c.unitPrice == null ? '' : esc(rub(c.unitPrice))}</span></li>`).join('');
+    return `<div class="line">
+      <div class="lh">
+        <div><div class="nm">${esc(l.name)}</div><div class="sku">${esc(l.sku)} · ${esc(catalog.products.get(l.sku).category)}</div></div>
+        <div class="qty"><input type="number" min="1" step="1" inputmode="numeric" value="${l.qty}" data-qty="${i}" aria-label="Количество, шт.">
+          <button class="x" data-del="${i}" aria-label="Убрать из корзины">✕</button></div>
+      </div>
+      <div class="nums">
+        <div>Прайс: ${rub(l.listPrice)}</div>
+        <div>Итог за шт.: <span class="fin">${rub(l.unitPrice)}</span></div>
+        <div>Сумма: <b>${rub(l.total)}</b></div>
+      </div>
+      <div class="applied"><span class="badge b-${l.applied.source}">${SRC[l.applied.source]}</span><span>${esc(l.applied.title)}</span></div>
+      ${hints}
+      ${cands ? `<details><summary>Почему такая цена</summary><ul class="cand">${cands}</ul></details>` : ''}
+    </div>`;
+  }).join('');
+  const lim = customer.payment.type === 'deferral_limit';
+  const pct = priced.listTotal ? (priced.savings / priced.listTotal * 100).toLocaleString('ru-RU', { maximumFractionDigits: 1 }) : '0';
+  $('view').innerHTML = `<div class="cols">
+    <div class="card"><h2>Корзина</h2>
+      <div class="f" style="max-width:340px;margin-bottom:14px">Клиент и дата — от них зависят договор и акции
+        <div style="display:flex;gap:8px">
+          <select id="cust2"></select>
+          <input id="date2" type="date" value="${esc(state.date)}">
+        </div>
+      </div>
+      ${lines}
+      <p class="muted" style="margin-top:14px"><a href="#/">← Продолжить покупки</a></p>
+    </div>
+    <div>
+      <div class="card">
+        <h2>Оформление</h2>
+        <div class="kv"><span>По прайсу</span><b>${rub(priced.listTotal)}</b></div>
+        <div class="kv"><span>Ваша выгода</span><b style="color:var(--ok)">${rub(priced.savings)} · ${pct}%</b></div>
+        <div class="kv total"><span><b>Итого</b></span><b>${rub(priced.total)}</b></div>
+        <p class="muted" style="margin:10px 0 0">Оплата: ${esc(payText(customer.payment))}</p>
+        ${lim ? `<label class="f" style="margin-top:10px">Текущая задолженность, ₽<input id="debt" type="number" min="0" step="1000" inputmode="numeric" value="${state.debt}"></label>` : ''}
+        <button class="primary" id="checkout" style="margin-top:14px">Оформить заказ</button>
+        <p class="muted" style="margin-top:8px">Демо: цены зафиксирует движок (launchOrder), заказ живёт только в этом браузере.</p>
+      </div>
+      ${ordersBlock()}
+    </div>
+  </div>`;
+}
+
+function payText(p) {
+  return p.type === 'prepay' ? '100% предоплата'
+    : p.type === 'deferral' ? `отсрочка ${p.days} дн.`
+    : `отсрочка ${p.days} дн., лимит ${rub(p.limit)}`;
+}
+
+function ordersBlock() {
+  if (!state.orders.length) return '';
+  return `<div class="card" style="margin-top:14px"><h2>Заказы демо</h2>
+    ${state.orders.slice(0, 5).map(o => `<div class="order">
+      <div class="st st-${o.status}">${esc(ST[o.status] ?? o.status)} · ${esc(catalog.customers.get(o.customerId)?.name ?? o.customerId)}</div>
+      <div>Цены зафиксированы ${esc(fd(o.fixedAt))}: <b>${rub(o.total)}</b> · позиций: ${o.lines.length}</div>
+      <div class="muted">${esc(o.reason)}</div>
+    </div>`).join('')}</div>`;
+}
+
+// ---- маршрутизация и отрисовка ----
+const ui = { q: '', cat: '', pqty: 1 };
+function route() {
+  const h = location.hash || '#/';
+  const m = h.match(/^#\/p\/(.+)$/);
+  // ui.pqty не трогаем: маршрут не меняет введённое количество (сброс — только hashchange)
+  if (m) return () => viewProduct(decodeURIComponent(m[1]));
+  if (h === '#/cart') return viewCart;
+  return viewCatalog;
+}
+function render() {
+  hideSugg();
+  (route())();       // сначала вид: select'ы вида (cust2, дата) должны существовать
+  renderHead();      // затем шапка — она же заполняет select клиента в корзине
+}
+function renderHead() {
+  const count = state.lines.length;
+  $('cartn').textContent = String(state.lines.reduce((s, l) => s + l.qty, 0));
+  $('cartbtn').title = count ? `В корзине ${count} поз. — перейти` : 'Корзина пуста';
+  for (const sel of [$('cust'), document.getElementById('cust2')]) {
+    if (!sel) continue;
+    if (!sel.options.length) sel.innerHTML = DATA.customers.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+    sel.value = state.customerId;
+  }
+}
+window.addEventListener('hashchange', () => { ui.pqty = 1; render(); });
+// карточка товара — role=link: Enter открывает её, как клик
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return;
+  const card = e.target.closest?.('.pcard[data-go]');
+  if (card && e.target.closest('[data-add]') === null) location.hash = '#/p/' + card.dataset.go;
+});
+
+// ---- события ----
+$('q').addEventListener('input', e => { ui.q = e.target.value.trim(); renderSugg(); if (!location.hash || location.hash === '#/') viewCatalog(); });
+$('q').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === 'Escape') hideSugg(); });
+document.addEventListener('click', e => {
+  if (!e.target.closest('.search')) hideSugg();
+  // кнопка «В корзину» живёт внутри карточки data-go — проверяем её раньше перехода
+  const add = e.target.closest('[data-add]');
+  if (add) { addToCart(add.dataset.add, 1); return; }
+  const sg = e.target.closest('[data-go]');
+  if (sg) { $('q').value = ''; ui.q = ''; hideSugg(); location.hash = '#/p/' + sg.dataset.go; return; }
+  const cat = e.target.closest('[data-cat]');
+  if (cat) { ui.cat = cat.dataset.cat; if (location.hash && location.hash !== '#/') location.hash = '#/'; else viewCatalog(); return; }
+  const cl = e.target.closest('[data-cat-link]');
+  if (cl) { ui.cat = cl.dataset.catLink; location.hash = '#/'; return; }
+  const addq = e.target.closest('[data-addqty]');
+  if (addq) { addToCart(addq.dataset.addqty, Math.max(1, Math.round(Number($('pqty')?.value) || 1))); return; }
+  const del = e.target.closest('[data-del]');
+  if (del) { state.lines.splice(+del.dataset.del, 1); save(); render(); return; }
+  const setq = e.target.closest('[data-setqty]');
+  if (setq) { state.lines[+setq.dataset.setqty].qty = +setq.dataset.q; save(); render(); return; }
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.id === 'cust' || t.id === 'cust2') { state.customerId = t.value; save(); render(); }
+  if (t.id === 'date2' && t.value) { state.date = t.value; save(); render(); }
+  if (t.dataset.qty != null) { state.lines[+t.dataset.qty].qty = Math.max(1, Math.round(Number(t.value) || 1)); save(); render(); }
+  if (t.id === 'debt') { state.debt = Math.max(0, Number(t.value) || 0); }
+});
+// пересчёт цены в карточке — на каждое изменение количества, без перерисовки вида
+document.addEventListener('input', e => {
+  if (e.target.id !== 'pqty') return;
+  ui.pqty = Number(e.target.value) || 1;
+  const sku = (location.hash.match(/^#\/p\/(.+)$/) || [])[1];
+  if (!sku) return;
+  const l = priceOne(decodeURIComponent(sku), Math.max(1, Math.round(ui.pqty)));
+  const sum = document.getElementById('psum');
+  if (sum) sum.textContent = rub(l.total);
+  const btn = document.querySelector('[data-addqty]');
+  if (btn) btn.textContent = btn.textContent.replace(/Добавить ещё.*/, `Добавить ещё ${Math.max(1, Math.round(ui.pqty))} шт.`);
+});
+document.addEventListener('click', e => {
+  if (e.target.id !== 'checkout') return;
+  if (!state.lines.length) return;
+  const o = launchOrder(catalog, state.customerId, state.lines, state.date, { outstandingDebt: state.debt });
+  state.orders.unshift(o);
+  state.lines = [];
+  save(); render();
+});
+
+renderHead();
+render();
+}
+</script>
+</body>
+</html>

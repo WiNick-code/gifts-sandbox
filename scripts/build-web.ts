@@ -1,6 +1,6 @@
 // Сборка демо-страниц: ядро движка + данные встраиваются в каждый самодостаточный HTML.
 // node scripts/build-web.ts  →  dist/index.html, dist/admin.html, dist/layout.html (+ статические)
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
@@ -52,6 +52,27 @@ export function bundleLayout(): string {
   }).join('\n');
 }
 
+// Данные каталога прототипа (для страницы «Каталог и корзина»): товары и клиенты —
+// те же, что читает бэкенд из фолбэк-JSON, условия — те же файлы rules-prototype,
+// из которых бэкенд собирает правила. Обход как в backend/src/engine.js loadTerms.
+export function bundleShopData(): string {
+  const products = JSON.parse(readFileSync(join(root, 'seed/prototype-products.json'), 'utf8'));
+  const customers = JSON.parse(readFileSync(join(root, 'seed/prototype-customers.json'), 'utf8'));
+  const terms: unknown[] = [];
+  const walk = (dir: string): void => {
+    for (const name of readdirSync(dir).sort()) {
+      if (name.startsWith('._')) continue; // AppleDouble с внешних дисков
+      const p = join(dir, name);
+      if (statSync(p).isDirectory()) { walk(p); continue; }
+      if (!name.endsWith('.json')) continue;
+      const data: { terms?: unknown[]; document?: unknown } = JSON.parse(readFileSync(p, 'utf8'));
+      for (const t of data.terms ?? []) terms.push({ ...(t as object), document: (t as { document?: unknown }).document ?? data.document });
+    }
+  };
+  walk(join(root, 'rules-prototype'));
+  return JSON.stringify({ products, customers, terms }).replace(/</g, '\\u003c');
+}
+
 // Предустановленные пресеты техтребований: страница проверки выбирает из них,
 // админка в демо-режиме (без сервиса) начинает с них же.
 export function bundleLayoutSpecs(): string {
@@ -69,13 +90,14 @@ export function buildPage(template = 'index.html'): string {
   const tpl = readFileSync(join(root, 'web', template), 'utf8');
   if (!tpl.includes('/*__ENGINE__*/') || !tpl.includes('/*__DATA__*/null')) throw new Error(`В шаблоне ${template} нет меток сборки`);
   const layoutPage = LAYOUT_PAGES.has(template);
+  const shopPage = template === 'catalog.html';
   const theme = readFileSync(join(root, 'web/theme.css'), 'utf8');
   const palette = readFileSync(join(root, 'web/palette.js'), 'utf8');
   const html = tpl
     // CSS-палитра: отдельный файл при сборке становится инлайном (страницы остаются самодостаточными)
     .replace('<link rel="stylesheet" href="theme.css">', `<style>${theme}</style>`)
     .replace('/*__ENGINE__*/', () => (layoutPage ? bundleLayout() : bundleEngine()))
-    .replace('/*__DATA__*/null', () => (layoutPage ? bundleLayoutSpecs() : bundleData()))
+    .replace('/*__DATA__*/null', () => (layoutPage ? bundleLayoutSpecs() : shopPage ? bundleShopData() : bundleData()))
     .replace('/*__PALETTE__*/', () => palette)
     // В браузере нет загрузчика с диска — индекс условий строится на встроенных данных
     // (для страницы макетов замена просто не находит строку и ничего не меняет).
@@ -108,6 +130,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     ['layout.html', 'layout.html'], // проверка макета нанесения
     ['layout-admin.html', 'layout-admin.html'], // админка пресетов техтребований (модуль проверки макетов)
     ['cart-demo.html', 'cart-demo.html'], // демо сценария корзины с макетами (всё в браузере)
+    ['catalog.html', 'catalog.html'], // каталог с поиском и корзиной покупателя (данные прототипа)
   ]) {
     const html = buildPage(template);
     writeFileSync(join(root, 'dist', name), html);
