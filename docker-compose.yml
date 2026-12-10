@@ -120,3 +120,5 @@ volumes:
   postgres_data:
   redis_data:
   es_data:
+  # файлы макетов модуля проверки (LAYOUT_OBJECTS_DIR) — переживают пересоздание контейнера
+  layout_objects:

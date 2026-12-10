@@ -47,15 +47,16 @@ export default function Header({ title, subtitle, backHref, backLabel = '← Н�
             </svg>
           </Link>
 
-          <Link href="/cart" className="relative p-2 text-white/80 hover:text-white transition-colors">
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
-            </svg>
-            {totalPositions > 0 && (
-              <span className="absolute -top-1 -right-1 bg-[var(--accent)] text-white text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center">
-                {totalPositions}
-              </span>
-            )}
+          {/* Корзина — чип со счётчиком позиций, как на статичной странице */}
+          <Link
+            href="/cart"
+            className="inline-flex items-center gap-2 min-h-[44px] px-3.5 rounded-lg border border-white/25 text-white text-sm font-semibold hover:border-white transition-colors flex-shrink-0"
+            title={totalPositions > 0 ? `В корзине ${totalPositions} поз. — перейти` : 'Корзина пуста'}
+          >
+            Корзина
+            <span className="bg-[var(--accent)] text-white rounded-full min-w-[22px] h-[22px] inline-grid place-items-center text-[13px] px-1.5">
+              {totalPositions}
+            </span>
           </Link>
         </div>
       </div>

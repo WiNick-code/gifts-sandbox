@@ -10,18 +10,21 @@ import { buildTermIndex } from '../engine/src/terms.ts';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 
+// Один модуль → кусок без import/export, для сборки в общий скрипт страницы.
+// Годится и для TypeScript (типы стираются), и для JavaScript.
+function inlineModule(file: string): string {
+  const js = stripTypeScriptTypes(readFileSync(file, 'utf8'), { mode: 'strip' })
+    .replace(/^import[\s\S]*?from\s+['"][^'"]+['"];?/gm, '')
+    .replace(/^export (?=(async )?function|const|let|class)/gm, '');
+  if (/^\s*(import|export)\s/m.test(js)) throw new Error(`Не удалось развернуть модуль ${file}`);
+  return js.trim();
+}
+
 // Порядок важен: модуль идёт после тех, от кого зависит. Файлы только с типами не нужны.
 const MODULES = ['money', 'terms', 'price', 'order', 'validate'];
 
 export function bundleEngine(): string {
-  return MODULES.map((m) => {
-    const src = readFileSync(join(root, 'engine/src', `${m}.ts`), 'utf8');
-    const js = stripTypeScriptTypes(src, { mode: 'strip' })
-      .replace(/^import[\s\S]*?from\s+['"][^'"]+['"];?/gm, '')
-      .replace(/^export (?=(async )?function|const|let|class)/gm, '');
-    if (/^\s*(import|export)\s/m.test(js)) throw new Error(`Не удалось развернуть модуль ${m}.ts`);
-    return `// ---- ${m}.ts ----\n${js.trim()}\n`;
-  }).join('\n');
+  return MODULES.map((m) => `// ---- ${m}.ts ----\n${inlineModule(join(root, 'engine/src', `${m}.ts`))}\n`).join('\n');
 }
 
 export function bundleData(): string {
@@ -42,14 +45,34 @@ export function bundleData(): string {
 const LAYOUT_MODULES = ['pdf', 'analyze', 'issues', 'params', 'preset', 'check', 'scenario'];
 
 export function bundleLayout(): string {
-  return LAYOUT_MODULES.map((m) => {
-    const src = readFileSync(join(root, 'layout/src', `${m}.ts`), 'utf8');
-    const js = stripTypeScriptTypes(src, { mode: 'strip' })
-      .replace(/^import[\s\S]*?from\s+['"][^'"]+['"];?/gm, '')
-      .replace(/^export (?=(async )?function|const|let|class)/gm, '');
-    if (/^\s*(import|export)\s/m.test(js)) throw new Error(`Не удалось развернуть модуль layout/${m}.ts`);
-    return `// ---- layout/${m}.ts ----\n${js.trim()}\n`;
-  }).join('\n');
+  return LAYOUT_MODULES.map((m) => `// ---- layout/${m}.ts ----\n${inlineModule(join(root, 'layout/src', `${m}.ts`))}\n`).join('\n');
+}
+
+// Каталог, поиск и подсказки — код самого бэкенда (backend/src/catalog-fallback.js):
+// то, что сайт делает без Elasticsearch, в статичной странице выполняется буквально.
+// CommonJS-модуль разворачивается в тело IIFE: экспорт становится return.
+export function bundleCatalogFallback(): string {
+  const src = readFileSync(join(root, 'backend/src/catalog-fallback.js'), 'utf8');
+  const marker = 'module.exports = { toRows, byName, listCategories, listProducts, productById, search, autocomplete };';
+  if (!src.includes(marker)) throw new Error('backend/src/catalog-fallback.js: не найдена строка module.exports');
+  return src.replace(marker, 'return { toRows, byName, listCategories, listProducts, productById, search, autocomplete };').trim();
+}
+
+// Цена нанесения — правила калькулятора (frontend/lib/imprint-rules.js, копия calculator/main.py,
+// сверененная тестом): в браузере сервиса калькулятора нет.
+export function bundleImprintRules(): string {
+  return inlineModule(join(root, 'frontend/lib/imprint-rules.js'));
+}
+
+// Условия доработки макета — из кода модуля (DEFAULT_REVISION_TERMS), а не копия в шаблоне:
+// текст, с которым клиент соглашается в демке, — тот же, что в сервисе.
+export function bundleRevisionTerms(): string {
+  const src = readFileSync(join(root, 'layout-service/src/service.ts'), 'utf8');
+  const block = src.match(/export const DEFAULT_REVISION_TERMS = (\[[\s\S]*?\])\.join\('\\n'\);/);
+  if (!block) throw new Error('layout-service/src/service.ts: не найден DEFAULT_REVISION_TERMS');
+  const lines = [...block[1].matchAll(/'((?:[^'\\]|\\.)*)'/g)].map((m) => m[1].replace(/\\'/g, "'").replace(/\\\\/g, '\\'));
+  if (!lines.length) throw new Error('layout-service/src/service.ts: DEFAULT_REVISION_TERMS пуст');
+  return JSON.stringify(lines.join('\n')).replace(/</g, '\\u003c');
 }
 
 // Данные каталога прототипа (для страницы «Каталог и корзина»): товары и клиенты —
@@ -99,6 +122,15 @@ export function buildPage(template = 'index.html'): string {
     .replace('/*__ENGINE__*/', () => (layoutPage ? bundleLayout() : bundleEngine()))
     .replace('/*__DATA__*/null', () => (layoutPage ? bundleLayoutSpecs() : shopPage ? bundleShopData() : bundleData()))
     .replace('/*__PALETTE__*/', () => palette)
+    // «Каталог и корзина» — зеркало серверного прототипа: в него встраиваются ещё ядро
+    // проверки макетов (с автоматом сценария), код каталога/поиска бэкенда, правила
+    // цены нанесения и условия доработки. В остальных шаблонах этих меток нет.
+    .replace('/*__LAYOUT__*/', () => bundleLayout())
+    .replace('/*__PRESETS__*/null', () => bundleLayoutSpecs())
+    .replace('/*__CATALOG_FALLBACK__*/', () => bundleCatalogFallback())
+    .replace('/*__IMPRINT__*/', () => bundleImprintRules())
+    .replace('/*__PRICED_LINE__*/', () => inlineModule(join(root, 'frontend/lib/priced-line.js')))
+    .replace('/*__TERMS__*/null', () => bundleRevisionTerms())
     // В браузере нет загрузчика с диска — индекс условий строится на встроенных данных
     // (для страницы макетов замена просто не находит строку и ничего не меняет).
     .replace('terms: DATA.terms', 'terms: DATA.terms, index: buildTermIndex(DATA.terms)');

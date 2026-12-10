@@ -61,7 +61,7 @@ function Mark({ kind }) {
 function ConfirmDialog({ title, text, confirmLabel, onConfirm, onCancel, danger }) {
   return (
     <div className="fixed inset-0 bg-black/40 flex items-center justify-center p-4 z-50" role="dialog" aria-modal="true">
-      <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
+      <div className="bg-panel rounded-2xl max-w-md w-full p-6 shadow-xl">
         <h3 className="text-lg font-bold text-gray-900">{title}</h3>
         <p className="text-sm text-gray-600 mt-2">{text}</p>
         <div className="mt-5 flex gap-3">
@@ -73,7 +73,7 @@ function ConfirmDialog({ title, text, confirmLabel, onConfirm, onCancel, danger 
           </button>
           <button
             onClick={onConfirm}
-            className={'flex-1 py-2 rounded-lg text-white font-medium ' + (danger ? 'bg-red-600 hover:bg-red-700' : 'bg-primary hover:bg-[var(--palette-primary-hover)]')}
+            className={'flex-1 py-2 rounded-lg text-on-accent font-medium ' + (danger ? 'bg-red-600 hover:bg-red-700' : 'bg-primary hover:bg-[var(--palette-primary-hover)]')}
           >
             {confirmLabel}
           </button>
@@ -151,7 +151,7 @@ function LayoutChecker({ customerId, onSaved }) {
   const report = result?.report;
 
   return (
-    <section className="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+    <section className="bg-panel p-6 rounded-xl shadow-sm border border-gray-200">
       <h2 className="text-xl font-bold text-gray-900">Проверка макета нанесения</h2>
       <p className="text-sm text-gray-600 mt-1">
         Загрузите PDF — внешний модуль проверки сверит его с техническими требованиями gifts.ru
@@ -165,7 +165,7 @@ function LayoutChecker({ customerId, onSaved }) {
             id="checker-preset"
             value={presetId}
             onChange={(e) => { setPresetId(e.target.value); setResult(null); }}
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-primary"
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg bg-panel focus:ring-2 focus:ring-primary"
           >
             {groups.map(([group, list]) => (
               <optgroup key={group} label={group}>
@@ -179,7 +179,7 @@ function LayoutChecker({ customerId, onSaved }) {
         <div className="flex items-end">
           <label
             className={'w-full py-2.5 rounded-lg font-medium text-center cursor-pointer transition-colors ' +
-              (busy ? 'bg-gray-200 text-gray-400' : 'bg-primary text-white hover:bg-[var(--palette-primary-hover)]')}
+              (busy ? 'bg-gray-200 text-gray-400' : 'bg-primary text-on-accent hover:bg-[var(--palette-primary-hover)]')}
           >
             {busy ? 'Проверяем макет…' : 'Загрузить PDF-макет'}
             <input
@@ -258,7 +258,7 @@ function SavedLayouts({ customerId, items, refresh }) {
   };
 
   return (
-    <section className="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+    <section className="bg-panel p-6 rounded-xl shadow-sm border border-gray-200">
       <h2 className="text-xl font-bold text-gray-900">Мои макеты</h2>
       <p className="text-sm text-gray-600 mt-1">
         Проверенные макеты для повторного использования в корзине. Сохранённый макет
@@ -342,7 +342,7 @@ function SavedCarts({ customerId }) {
   if (!carts.length && !error) return null;
 
   return (
-    <section className="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+    <section className="bg-panel p-6 rounded-xl shadow-sm border border-gray-200">
       <h2 className="text-xl font-bold text-gray-900">Корзины без макета</h2>
       <p className="text-sm text-gray-600 mt-1">
         Макеты в этих корзинах не прошли проверку, и вы решили сохранить корзину без макета.
@@ -366,7 +366,7 @@ function SavedCarts({ customerId }) {
             </div>
             <Link
               href={'/cart?resume=' + encodeURIComponent(c.id)}
-              className="px-3 py-1.5 rounded-lg text-xs font-medium bg-primary text-white hover:bg-[var(--palette-primary-hover)]"
+              className="px-3 py-1.5 rounded-lg text-xs font-medium bg-primary text-on-accent hover:bg-[var(--palette-primary-hover)]"
             >
               Продолжить в корзине
             </Link>
@@ -413,7 +413,7 @@ function OrderList({ customerId }) {
   if (!loaded) return <section className="text-sm text-gray-500">Загружаем заказы…</section>;
 
   return (
-    <section className="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+    <section className="bg-panel p-6 rounded-xl shadow-sm border border-gray-200">
       <div className="flex items-center justify-between">
         <h2 className="text-xl font-bold text-gray-900">Мои заказы</h2>
         <button onClick={refresh} className="text-xs text-gray-500 hover:text-primary underline">обновить</button>

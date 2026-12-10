@@ -7,6 +7,7 @@
 //
 // Ошибка — Error с полями status и code: по коду страницы действуют (например,
 // terms-mismatch — условия доработки изменились, согласие нужно взять заново).
+import { calculateImprintLocal } from './imprint-rules';
 
 const httpOrigin = (value, fallback, what) => {
   let url;
@@ -87,19 +88,21 @@ export async function fetchLibrary(customerId) {
   return Array.isArray(list) ? list : [];
 }
 
-// Цена нанесения — калькулятор (отдельная услуга): возвращает null, если он недоступен.
+// Цена нанесения — калькулятор (отдельная услуга). Если он недоступен (не запущен,
+// не отвечает) — цена считается по его же правилам здесь: frontend/lib/imprint-rules.js
+// (тест сверяет их с calculator/main.py), ответ той же формы.
 export async function calculateImprint({ productId, method, quantity, colors }) {
   try {
     const res = await fetch(new URL('/api/calculate', CALC), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ product_id: productId, print_method: method, quantity, colors }),
+      body: JSON.stringify({ product_id: productId, method, quantity, colors }),
     });
-    if (!res.ok) return null;
-    return await res.json();
+    if (res.ok) return await res.json();
   } catch {
-    return null;
+    // калькулятор недоступен — ниже считаем по его правилам
   }
+  return calculateImprintLocal({ productId, method, quantity, colors });
 }
 
 export function layoutFileUrl(layoutId) {

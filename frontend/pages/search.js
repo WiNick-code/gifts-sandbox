@@ -1,9 +1,12 @@
 import { useRouter } from 'next/router';
 import { useState, useEffect } from 'react';
-import Link from 'next/link';
 import Header from '../components/Header';
+import ProductCard from '../components/ProductCard';
 import { searchProducts } from '../lib/api';
 
+// Результаты поиска с подсветкой совпадений — та же сетка карточек, что на странице группы,
+// поэтому товар из поиска тоже можно сразу положить в корзину.
+// Статичный двойник — web/catalog.html (#/search?q=…).
 export default function SearchPage() {
   const router = useRouter();
   const { q } = router.query;
@@ -15,7 +18,7 @@ export default function SearchPage() {
 
   useEffect(() => {
     if (!q) return;
-    
+
     setLoading(true);
     setError(null);
     const started = performance.now();
@@ -38,12 +41,6 @@ export default function SearchPage() {
       });
   }, [q]);
 
-  const renderHighlighted = (text, highlight) => {
-    if (!text) return '';
-    if (!highlight || !highlight[0]) return text;
-    return <span dangerouslySetInnerHTML={{ __html: highlight[0] }} />;
-  };
-
   const subtitle = loading
     ? 'Ищем...'
     : error
@@ -52,66 +49,34 @@ export default function SearchPage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <Header 
-        title={'Поиск: ' + (q || '')} 
-        subtitle={subtitle} 
-        backHref="/" 
-        backLabel="← Назад к категориям" 
+      <Header
+        title={'Поиск: ' + (q || '')}
+        subtitle={subtitle}
+        backHref="/"
+        backLabel="← Назад к категориям"
       />
 
       <main className="max-w-7xl mx-auto px-4 py-8">
         {loading ? (
           <div className="text-center py-12">
-            <p className="text-gray-600 text-lg">Ищем...</p>
+            <p className="text-muted text-lg">Ищем...</p>
           </div>
         ) : error ? (
           <div className="text-center py-12">
             <p className="text-red-600 text-lg mb-2">Ошибка поиска</p>
-            <p className="text-gray-600">{error}</p>
-            <p className="text-sm text-gray-500 mt-4">Проверьте логи backend</p>
+            <p className="text-muted">{error}</p>
+            <p className="text-sm text-muted mt-4">Проверьте логи backend</p>
           </div>
         ) : results.length === 0 ? (
           <div className="text-center py-12">
-            <p className="text-gray-600 text-lg">Ничего не найдено</p>
-            <p className="text-gray-500 mt-2">Попробуйте изменить запрос</p>
+            <p className="text-muted text-lg">Ничего не найдено</p>
+            <p className="text-muted mt-2">Попробуйте изменить запрос</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-            {results.map(p => {
-              const id = p.id || Math.random();
-              const name = p.name || 'Без названия';
-              const brand = p.brand || '';
-              const category = p.category || '';
-              const price = Number(p.price) || 0;
-
-              return (
-                <Link
-                  key={id}
-                  href={'/product/' + id}
-                  className="block bg-white rounded-lg shadow-sm hover:shadow-md transition-shadow border border-gray-200 overflow-hidden"
-                >
-                  <div className="aspect-square bg-gray-100 flex items-center justify-center">
-                    <span className="text-gray-400 text-4xl">📷</span>
-                  </div>
-                  <div className="p-4">
-                    <h3 className="text-lg font-medium text-gray-900 mb-1">
-                      {renderHighlighted(name, p.highlight && p.highlight.name)}
-                    </h3>
-                    {brand && (
-                      <p className="text-sm text-gray-600 mb-1">
-                        {renderHighlighted(brand, p.highlight && p.highlight.brand)}
-                      </p>
-                    )}
-                    {category && (
-                      <p className="text-xs text-gray-500 mb-2">{category}</p>
-                    )}
-                    <p className="text-xl font-bold text-primary">
-                      {price.toLocaleString('ru-RU')} ₽
-                    </p>
-                  </div>
-                </Link>
-              );
-            })}
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+            {results.map(p => (
+              <ProductCard key={p.id} product={p} withCategory />
+            ))}
           </div>
         )}
       </main>

@@ -3,9 +3,11 @@ import { useState, useEffect, useMemo, useRef } from 'react';
 import { useRouter } from 'next/router';
 import Header from '../components/Header';
 import IssueList from '../components/IssueList';
+import Monogram from '../components/Monogram';
 import { useCart } from '../context/CartContext';
 import { useCustomer } from '../context/CustomerContext';
 import { api, fetchLibrary, calculateImprint, layoutFileUrl } from '../lib/api';
+import { pricedLineAt } from '../lib/priced-line';
 
 const MAX_PDF = 25 * 1024 * 1024;
 
@@ -44,7 +46,7 @@ function UploadButton({ busy, disabled, onFile, children }) {
     <label
       className={
         'px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-colors ' +
-        (busy || disabled ? 'bg-gray-200 text-gray-400 cursor-not-allowed' : 'bg-primary text-white hover:bg-[var(--palette-primary-hover)]')
+        (busy || disabled ? 'bg-gray-200 text-gray-400 cursor-not-allowed' : 'bg-primary text-on-accent hover:bg-[var(--palette-primary-hover)]')
       }
     >
       {busy ? 'Проверяем макет…' : children}
@@ -145,7 +147,7 @@ function LineCard({
           onChange={(e) => pickFromLibrary(ownLibrary.find((l) => l.layoutId === e.target.value))}
           defaultValue=""
           aria-label="Макет из кабинета"
-          className="px-2 py-1.5 border border-gray-300 rounded-lg text-xs bg-white max-w-full"
+          className="px-2 py-1.5 border border-gray-300 rounded-lg text-xs bg-panel max-w-full"
         >
           <option value="" disabled>Выберите сохранённый макет…</option>
           {ownLibrary.map((l) => (
@@ -157,10 +159,10 @@ function LineCard({
   );
 
   return (
-    <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200 flex flex-col sm:flex-row gap-6">
-      <div className="w-full sm:w-32 h-32 bg-gray-100 rounded-lg flex items-center justify-center flex-shrink-0">
-        <span className="text-gray-400 text-4xl">📷</span>
-      </div>
+    <div className="bg-panel p-6 rounded-xl shadow-sm border border-gray-200 flex flex-col sm:flex-row gap-6">
+      <Link href={'/product/' + item.product_id} className="self-start" aria-label={item.product_name + ' — открыть карточку'}>
+        <Monogram name={item.product_name} className="w-32 h-32 rounded-xl text-[26px]" />
+      </Link>
 
       <div className="flex-1">
         <Link href={'/product/' + item.product_id} className="text-lg font-bold text-gray-900 hover:text-primary">
@@ -175,7 +177,7 @@ function LineCard({
             onChange={(e) => changePreset(e.target.value)}
             disabled={busy || groups.length === 0}
             aria-label="Технология нанесения"
-            className="ml-2 px-2 py-1 border border-gray-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-primary max-w-full"
+            className="ml-2 px-2 py-1 border border-gray-300 rounded-lg text-sm bg-panel focus:ring-2 focus:ring-primary max-w-full"
           >
             {!preset && <option value="" disabled>технология недоступна — выберите другую</option>}
             {preset?.archived && <option value={preset.id}>{preset.preset.name} (в архиве)</option>}
@@ -365,7 +367,7 @@ function BlockedDialog({ blocked, cart, busy, error, onSave, onOrder, onClose })
 
   return (
     <div className="fixed inset-0 bg-black/40 flex items-center justify-center p-4 z-50" role="dialog" aria-modal="true" aria-labelledby="blocked-title">
-      <div className="bg-white rounded-2xl max-w-3xl w-full p-6 shadow-xl max-h-[92vh] overflow-y-auto">
+      <div className="bg-panel rounded-2xl max-w-3xl w-full p-6 shadow-xl max-h-[92vh] overflow-y-auto">
         <h3 id="blocked-title" className="text-xl font-bold text-gray-900">Макеты не прошли проверку</h3>
         <p className="text-sm text-gray-600 mt-1">
           Заказ не оформлен: внешний модуль проверки запретил оформление с макетами, где есть несоответствия
@@ -422,7 +424,7 @@ function BlockedDialog({ blocked, cart, busy, error, onSave, onOrder, onClose })
               onClick={onOrder}
               disabled={!agreed || busy}
               title={agreed ? undefined : 'Сначала подтвердите согласие с условиями доработки'}
-              className={'mt-4 py-2.5 rounded-lg text-white font-medium ' +
+              className={'mt-4 py-2.5 rounded-lg text-on-accent font-medium ' +
                 (agreed && !busy ? 'bg-primary hover:bg-[var(--palette-primary-hover)]' : 'bg-gray-300 cursor-not-allowed')}
             >
               {busy ? 'Оформляем…' : 'Оформить заказ с доработкой'}
@@ -453,7 +455,7 @@ function BlockedDialog({ blocked, cart, busy, error, onSave, onOrder, onClose })
 function OrderResult({ order }) {
   const imprints = (order.lines ?? []).filter((l) => l.imprint);
   return (
-    <div className="max-w-2xl mx-auto text-left bg-white p-6 rounded-xl shadow-sm border border-gray-200 space-y-3">
+    <div className="max-w-2xl mx-auto text-left bg-panel p-6 rounded-xl shadow-sm border border-gray-200 space-y-3">
       <p className="text-2xl font-bold text-gray-900">Заказ {order.id} запущен</p>
       <p className="text-sm text-gray-600">
         Цены зафиксированы {fmtDate(order.fixedAt)}: {fmt(order.total)} ₽. Дальше условия не изменят заказ.
@@ -822,11 +824,11 @@ export default function CartPage() {
                 </div>
               )}
 
-              {cart.map((item) => (
+              {cart.map((item, index) => (
                 <LineCard
                   key={item.cartItemId}
                   item={item}
-                  pricedLine={priced?.lines?.find((l) => String(l.product_id) === String(item.product_id)) || null}
+                  pricedLine={pricedLineAt(priced, index, item)}
                   preset={presetOf(item)}
                   groups={groups}
                   line={scenario?.lines.find((l) => l.lineId === item.cartItemId) ?? null}
@@ -848,7 +850,7 @@ export default function CartPage() {
             </div>
 
             <div className="lg:col-span-1">
-              <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200 sticky top-4">
+              <div className="bg-panel p-6 rounded-xl shadow-sm border border-gray-200 sticky top-4">
                 <h2 className="text-xl font-bold text-gray-900 mb-4">Ваш заказ</h2>
                 <div className="space-y-3 mb-6">
                   <div className="flex justify-between text-gray-600">
@@ -920,7 +922,7 @@ export default function CartPage() {
                 <button
                   onClick={checkout}
                   disabled={!canCheckout}
-                  className={'w-full py-3 font-medium rounded-lg text-white transition-colors ' +
+                  className={'w-full py-3 font-medium rounded-lg text-on-accent transition-colors ' +
                     (canCheckout ? 'bg-primary hover:bg-[var(--palette-primary-hover)]' : 'bg-gray-300 cursor-not-allowed')}
                 >
                   {busy ? 'Оформляем…' : 'Запустить заказ'}

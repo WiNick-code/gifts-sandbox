@@ -1,0 +1,13 @@
+# Образ бэкенда собирается из ./backend: в него не должно попадать то, что живёт на машине
+# разработчика — зависимости другого хоста, runtime-данные и служебные файлы сканера.
+node_modules
+.mimosa
+._*
+.DS_Store
+npm-debug.log
+.env
+promo-state.json
+layouts.json
+library.json
+orders.json
+uploads

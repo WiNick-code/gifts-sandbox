@@ -3,16 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Каталог и корзина — демо</title>
+<title>Каталог подарков — демо</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="theme.css">
 <style>
-/* VOICE: механики сайта покупателя — поиск, товарные группы, карточка, корзина —
-   но считаются они тем же движком, что на бэкенде прототипа: цены зависят от
-   выбранного клиента и даты. IDEA: показать полный путь «нашёл → выбрал → положил →
-   оформил» без сервера; состояние живёт в браузере. */
+/* VOICE: сайт покупателя — те же страницы, что у серверного прототипа (frontend/pages):
+   стартовая с поиском и товарными группами → товары группы → карточка товара → корзина.
+   IDEA: статичная страница — зеркало серверной механики: цены считает движок условий,
+   каталог и поиск — код самого бэкенда, цену нанесения — правила калькулятора, макеты —
+   ядро проверки с автоматом сценария. Внешний вид здесь — эталон для прототипа. */
 :root{color-scheme:light dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
@@ -23,446 +24,1044 @@ a{color:var(--contract)}
 .band{padding:clamp(20px,3.2vw,38px) max(5vw,16px)}
 .wrap{max-width:1240px;margin:0 auto}
 header.band{background:var(--band);color:#fff}
-header p{color:#c5cfe8;max-width:72ch;margin:10px 0 0}
-.hrow{display:flex;justify-content:space-between;align-items:flex-start;gap:22px;flex-wrap:wrap}
-.hacts{display:flex;align-items:center;gap:10px;flex-wrap:wrap;flex:1;justify-content:flex-end;min-width:280px}
+.hd{display:flex;justify-content:space-between;align-items:flex-start;gap:22px}
+.hd > div:first-child{flex:1 1 auto;min-width:0}
+@media(max-width:820px){.hd{flex-wrap:wrap}}
+.back{color:#fff;opacity:.8;font-size:14px;text-decoration:none}
+.back:hover{opacity:1;text-decoration:underline}
+.sub{color:#c5cfe8;max-width:78ch;margin:6px 0 0}
+.hacts{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;flex-shrink:0}
+.f{display:grid;gap:5px;font-size:13px;color:var(--muted)}
+header .f{color:#c5cfe8}
+select,input[type=number],input[type=text]{font:inherit;font-size:15px;min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:6px 10px}
+header select{background:color-mix(in srgb,#fff 8%,transparent);border-color:color-mix(in srgb,#fff 30%,transparent);color:#fff}
+header select option{color:#0b1f4b;background:#fff}
 button{font:inherit;font-weight:600;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:8px 14px;cursor:pointer}
 button:hover{border-color:var(--contract)}
 button.sm{min-height:34px;padding:4px 10px;font-size:14px}
 button:disabled{opacity:.45;cursor:not-allowed}
+button.primary,a.primary{--on-accent:light-dark(#fff,#14040b);background:var(--accent);border-color:transparent;color:var(--on-accent);text-decoration:none;display:inline-block;text-align:center}
+button.primary:hover,a.primary:hover{filter:brightness(1.06);border-color:transparent}
+button.primary:disabled{background:var(--track);color:var(--muted);filter:none}
 .chip{color:#fff;border-color:color-mix(in srgb,#fff 25%,transparent);background:transparent;font-weight:500}
-:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-.f{display:grid;gap:5px;font-size:13px;color:var(--muted)}
-header .f{color:#c5cfe8}
-select,input[type=number],input[type=date],input[type=search]{font:inherit;font-size:15px;min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:6px 10px}
-header select,header input{background:color-mix(in srgb,#fff 8%,transparent);border-color:color-mix(in srgb,#fff 30%,transparent);color:#fff}
-header select option{color:#0b1f4b;background:#fff}
-/* поиск с подсказками */
-.search{position:relative;flex:0 1 320px}
-.search input{width:100%}
-.sugg{position:absolute;top:calc(100% + 6px);left:0;right:0;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 28px rgba(4,8,20,.22);z-index:40;overflow:hidden;color:var(--ink)}
-.sugg button{display:block;width:100%;text-align:left;border:none;border-radius:0;background:transparent;min-height:42px;padding:7px 12px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sugg button:hover{background:var(--track)}
-.sugg .meta{color:var(--muted);font-weight:400;font-size:12.5px;margin-left:6px}
-.cartbtn{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid color-mix(in srgb,#fff 25%,transparent);color:#fff;text-decoration:none;font-weight:600}
-.cartbtn:hover{border-color:#fff}
-.cartbtn b{color:#ffd0e0}
+.cartbtn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid color-mix(in srgb,#fff 25%,transparent);color:#fff;text-decoration:none;font-weight:600}
+.cartbtn:hover{border-color:#fff;color:#fff}
 .cartbtn .n{background:var(--accent);color:#fff;border-radius:999px;min-width:22px;height:22px;display:inline-grid;place-items:center;font-size:13px;padding:0 6px}
-/* категории-чипы */
-.cats{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 6px}
-.cats button{min-height:36px;padding:4px 12px;border-radius:999px;font-size:14px;font-weight:500;background:var(--panel)}
-.cats button[aria-pressed=true]{border-color:var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 7%,transparent)}
-.cats .n{color:var(--muted);font-weight:400;margin-left:4px;font-size:12.5px}
-.found{color:var(--muted);font-size:14px;margin:2px 0 14px}
-/* сетка товаров */
-.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:14px}
-.pcard{display:flex;flex-direction:column;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;text-decoration:none;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.muted{color:var(--muted);font-size:14px}
+.small{font-size:13px}
+/* монограмма-заглушка вместо фото товара (в прототипе — эмодзи 📷) */
+.pav{width:52px;height:52px;border-radius:12px;display:grid;place-items:center;background:var(--track);color:var(--ink);font-weight:700;font-family:"Red Hat Display",system-ui,sans-serif;flex-shrink:0}
+/* стартовая: поиск с подсказками + плитки товарных групп */
+.search{display:flex;gap:10px;align-items:stretch;margin-bottom:28px}
+.sbox{position:relative;flex:1}
+.sbox input{width:100%}
+.sugg{position:absolute;top:calc(100% + 6px);left:0;right:0;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 28px rgba(4,8,20,.22);z-index:40;overflow:hidden;color:var(--ink)}
+.sugg button{display:block;width:100%;text-align:left;border:none;border-radius:0;background:transparent;min-height:52px;padding:8px 14px;font-weight:500}
+.sugg button:hover{background:var(--track)}
+.sugg .meta{display:block;color:var(--muted);font-weight:400;font-size:13px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:14px}
+.tile{display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;color:inherit;text-decoration:none;transition:border-color .15s}
+.tile:hover{border-color:var(--accent);color:inherit}
+.tile .pav{background:color-mix(in srgb,var(--accent) 10%,var(--track))}
+/* карточка товара — общая для страницы группы и результатов поиска */
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:16px}
+.pcard{display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;transition:border-color .15s}
 .pcard:hover{border-color:var(--contract)}
-.pav{width:52px;height:52px;border-radius:12px;display:grid;place-items:center;background:var(--track);color:var(--ink);font-weight:700;font-family:"Red Hat Display",system-ui,sans-serif}
-.pcard b{font-size:15.5px;line-height:1.3}
-.pcard .meta{color:var(--muted);font-size:12.5px}
-.pcard .cat{font-size:12.5px;color:var(--muted);background:var(--track);border-radius:999px;padding:2px 9px;align-self:flex-start}
-.price{display:flex;align-items:baseline;gap:8px;margin-top:auto}
-.price b{font-size:17px;white-space:nowrap}
-.price s{color:var(--muted);font-size:13.5px}
-.price .tag{font-size:11.5px;font-weight:600;color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,transparent);border-radius:999px;padding:1px 8px;white-space:nowrap;max-width:120px;overflow:hidden;text-overflow:ellipsis}
-.pcard .sm{align-self:flex-start}
+.pimg{aspect-ratio:1;display:grid;place-items:center;background:var(--track);text-decoration:none}
+.pimg .pav{width:84px;height:84px;border-radius:18px;font-size:22px;background:color-mix(in srgb,var(--accent) 10%,var(--track))}
+.pbody{display:flex;flex-direction:column;gap:4px;padding:14px 16px 16px;flex:1}
+.pname{font-weight:600;color:inherit;text-decoration:none;line-height:1.3}
+.pname:hover{color:var(--accent)}
+.pbrand,.pcat{color:var(--muted);font-size:14px}
+.pprice{font-weight:700;color:var(--accent);font-size:19px;margin:2px 0 8px}
+.pbody button,.pbody .incart{align-self:flex-start;margin-top:auto}
+.incart{display:inline-flex;align-items:center;min-height:34px;padding:4px 10px;border-radius:8px;border:1px solid color-mix(in srgb,var(--ok) 45%,transparent);color:var(--ok);font-size:14px;font-weight:600;text-decoration:none}
+mark{background:color-mix(in srgb,var(--plan) 32%,transparent);color:inherit;padding:0 1px;border-radius:2px}
+.found{color:var(--muted);font-size:14px}
+.empty{color:var(--muted);padding:48px 0;text-align:center;font-size:18px}
 /* карточка товара */
-.crumb{color:var(--muted);font-size:14px;margin-bottom:14px}
-.crumb a{color:var(--contract)}
-.prod{display:grid;grid-template-columns:minmax(280px,5fr) minmax(300px,4fr);gap:24px;align-items:start}
+.prod{display:grid;grid-template-columns:minmax(300px,5fr) minmax(320px,4fr);gap:24px;align-items:start}
 @media(max-width:900px){.prod{grid-template-columns:1fr}}
-.pmain{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px}
-.pmain .pav{width:72px;height:72px;border-radius:16px;font-size:24px;margin-bottom:14px}
-.pmain h2{font-size:22px}
-.pmain .meta{color:var(--muted);margin:4px 0 12px}
-.attrs{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:14px;margin:14px 0}
-.attrs dt{color:var(--muted)}
-.attrs dd{margin:0}
-.pmain .desc{color:var(--muted);font-size:14.5px}
-.pside{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px;position:sticky;top:16px}
-.kv{display:flex;justify-content:space-between;gap:12px;font-size:14.5px;padding:6px 0;border-bottom:1px solid var(--line)}
-.kv:last-of-type{border-bottom:none}
+.pmain .pimg{border-radius:16px;margin-bottom:18px;aspect-ratio:auto;height:280px}
+.pmain .pimg .pav{width:120px;height:120px;border-radius:26px;font-size:34px}
+.desc{color:var(--muted);margin:0 0 14px}
+.bigprice{font-family:"Red Hat Display",system-ui,sans-serif;font-weight:700;font-size:34px;color:var(--accent)}
+.yourprice{margin-top:12px;font-size:14.5px}
+.oktext{color:var(--ok);font-weight:600}
+.notice{background:var(--soft);border:1px solid color-mix(in srgb,var(--contract) 25%,transparent);border-radius:10px;padding:8px 12px;font-size:13.5px;margin-top:10px}
+.reason{color:var(--muted);font-size:13px;margin-top:4px}
+.pside{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px}
+.pside .f + .f{margin-top:14px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+input:disabled{background:var(--track);color:var(--muted)}
+.totals{margin-top:18px;border-top:1px solid var(--line);padding-top:14px;display:grid;gap:6px;font-size:14.5px}
+.kv{display:flex;justify-content:space-between;gap:12px}
 .kv span{color:var(--muted)}
-.kv b{white-space:nowrap}
-.qtyrow{display:flex;align-items:center;gap:10px;margin:14px 0}
-.qtyrow input{width:110px;text-align:center}
-.qtyrow .muted{color:var(--muted);font-size:13.5px}
-.primary{--on-accent:light-dark(#fff,#14040b);background:var(--accent);border-color:transparent;color:var(--on-accent);width:100%}
-.primary:hover{filter:brightness(1.06);border-color:transparent}
-.applied{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13.5px;color:var(--muted)}
-.badge{font-size:11.5px;font-weight:700;border-radius:999px;padding:2px 9px}
-.b-contract{background:color-mix(in srgb,var(--contract) 14%,transparent);color:var(--contract)}
-.b-promo{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}
-.b-list{background:var(--track);color:var(--muted)}
-.hint{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--track);border-radius:9px;padding:7px 11px;font-size:13px;color:var(--muted);margin-top:8px}
-details{margin-top:8px}
-summary{cursor:pointer;color:var(--muted);font-size:13.5px}
-.cand{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:5px;font-size:13.5px}
-.cand li{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
-.cand small{color:var(--muted);display:block}
-.cand .ok{color:var(--ok)}
-.cand .no{color:var(--muted)}
+.kv b{font-weight:600}
+.kv.dim{font-size:13.5px}
+.grand{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding-top:12px;margin-top:6px;font-family:"Red Hat Display",system-ui,sans-serif;font-weight:700;font-size:22px}
+.grand b{color:var(--accent)}
+.pside .primary{width:100%;margin-top:14px}
 /* корзина */
 .cols{display:grid;gap:24px;grid-template-columns:minmax(340px,7fr) minmax(300px,5fr);align-items:start}
 @media(max-width:960px){.cols{grid-template-columns:1fr}}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px 22px}
-.line{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--panel)}
-.line + .line{margin-top:12px}
-.line .lh{display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap}
-.line .nm{font-weight:600}
-.line .sku{color:var(--muted);font-size:12.5px}
-.line .nums{display:flex;gap:8px 22px;flex-wrap:wrap;font-size:13.5px;color:var(--muted);margin-top:8px}
-.line .nums b{color:var(--ink);font-weight:600}
-.line .nums .fin{color:var(--accent);font-weight:700}
-.qty{display:flex;align-items:center;gap:6px}
-.qty input{width:86px;text-align:center;min-height:36px}
-.x{border:none;background:transparent;color:var(--muted);min-height:36px;padding:0 8px;cursor:pointer;font-size:16px}
-.x:hover{color:var(--off)}
-.empty{color:var(--muted);padding:26px 0;text-align:center}
-.total{font-size:18px}
-.order{border:1px solid color-mix(in srgb,var(--ok) 35%,transparent);border-radius:12px;padding:14px 16px;background:color-mix(in srgb,var(--ok) 7%,transparent);font-size:14px}
-.order + .order{margin-top:10px}
-.st{font-weight:700}
-.st-launched{color:var(--ok)}
-.st-awaiting_prepayment{color:var(--plan)}
-.st-blocked_credit_limit{color:var(--off)}
+.line{display:flex;gap:18px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+.line + .line{margin-top:14px}
+.limg{align-self:flex-start;text-decoration:none}
+.limg .pav{width:112px;height:112px;border-radius:12px;font-size:26px}
+.lbody{flex:1}
+.lname{font-weight:700;font-size:17px;color:inherit;text-decoration:none}
+.lname:hover{color:var(--accent)}
+.ltech{display:block;color:var(--muted);font-size:14px;margin-top:8px}
+.ltech select{font-size:14px;min-height:34px;padding:3px 8px;margin-left:6px;max-width:100%}
+.reqs{margin-top:4px;color:var(--muted);font-size:12.5px}
+.reqs summary{cursor:pointer;user-select:none}
+.spec{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.spec span{background:var(--track);border-radius:999px;padding:1px 8px}
+.lmeta{color:var(--muted);font-size:14px;margin:6px 0 0}
+.lmeta b{color:var(--ink);font-weight:600}
+.lprice{color:var(--muted);font-size:13px;margin:6px 0 0}
+.lprint{color:var(--muted);font-size:12.5px;margin-top:8px}
+.badge{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:1px 8px}
+.b-contract{background:color-mix(in srgb,var(--contract) 14%,transparent);color:var(--contract)}
+.b-promo{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}
+.b-src{background:var(--track);color:var(--muted)}
+.issues{border:1px solid var(--line);border-radius:10px;background:var(--bg);margin-top:6px;font-size:13px}
+.issues summary{cursor:pointer;padding:6px 11px;color:var(--muted);user-select:none}
+.issues ul{margin:0;padding:0 11px 8px;list-style:none;display:grid;gap:5px}
+.issues li{display:flex;gap:7px;align-items:flex-start}
+.sev-error{color:var(--off)}
+.sev-warning{color:var(--plan)}
+.sev-manual{color:var(--muted)}
+.mark{flex-shrink:0;width:16px;font-weight:700}
+.lblock{margin-top:12px;border-top:1px solid var(--line);padding-top:12px;font-size:13.5px}
+.lfile{font-weight:600}
+.tag{display:inline-block;margin-left:8px;font-size:12px;font-weight:600;padding:1px 8px;border-radius:999px;background:var(--track);color:var(--muted)}
+.tag.bad{background:color-mix(in srgb,var(--off) 12%,transparent);color:var(--off)}
+.tag.warn{background:color-mix(in srgb,var(--plan) 16%,transparent);color:var(--plan)}
+.acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}
+.upl{display:inline-flex;align-items:center;min-height:34px;padding:4px 10px;border-radius:8px;background:var(--accent);color:light-dark(#fff,#14040b);font-size:13px;font-weight:600;cursor:pointer}
+.upl input{display:none}
+.upl.busy{opacity:.6;cursor:progress}
+.linkbtn{border:none;background:transparent;color:var(--muted);min-height:auto;padding:0;font-size:13px;text-decoration:underline;font-weight:500}
+.linkbtn:hover{border-color:transparent;color:var(--ink)}
+.linkbtn.danger:hover{color:var(--off)}
+.lside{display:flex;flex-direction:column;align-items:flex-end;justify-content:space-between;min-width:120px}
+.ltotal{font-family:"Red Hat Display",system-ui,sans-serif;font-weight:700;font-size:20px;color:var(--accent);white-space:nowrap}
+.lerr{color:var(--off);font-size:13px;margin-top:8px}
+.detached{border:1px solid color-mix(in srgb,var(--plan) 45%,transparent);background:color-mix(in srgb,var(--plan) 10%,transparent);border-radius:12px;padding:12px 14px}
+.detached b{display:block}
+.detached .muted{margin:2px 0 0}
+.sidebar{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px;position:sticky;top:16px}
+.sum{display:grid;gap:8px;margin-bottom:16px}
+.warnbox{background:color-mix(in srgb,var(--plan) 14%,transparent);color:var(--ink);border:1px solid color-mix(in srgb,var(--plan) 40%,transparent);border-radius:10px;padding:8px 11px;font-size:13px}
+.errbox{background:color-mix(in srgb,var(--off) 10%,transparent);color:var(--off);border:1px solid color-mix(in srgb,var(--off) 35%,transparent);border-radius:10px;padding:8px 11px;font-size:13px}
+.verdictbox{border-radius:10px;padding:8px 11px;font-size:13px;border:1px solid var(--line);background:var(--bg);color:var(--muted)}
+.verdictbox.bad{background:color-mix(in srgb,var(--off) 10%,transparent);color:var(--off);border-color:color-mix(in srgb,var(--off) 35%,transparent)}
+.sidebar .primary{width:100%;display:block}
+.result{max-width:640px;margin:0 auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:24px;display:grid;gap:10px}
+.result h2{font-size:24px;margin:0}
+.result ul{margin:4px 0 0;padding-left:18px;display:grid;gap:4px;font-size:14px}
+.rev{background:color-mix(in srgb,var(--plan) 14%,transparent);border:1px solid color-mix(in srgb,var(--plan) 40%,transparent);border-radius:10px;padding:8px 12px;font-size:14px}
+/* диалог: макеты с несоответствиями */
+.dlg{border:none;border-radius:16px;padding:0;background:var(--panel);color:var(--ink);max-width:820px;width:calc(100vw - 32px);max-height:92vh;overflow:auto}
+.dlg::backdrop{background:color-mix(in srgb,#04070f 60%,transparent)}
+.dlg .inner{padding:24px 26px}
+.dlg h2{font-size:22px;margin-bottom:6px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+@media(max-width:760px){.opts{grid-template-columns:1fr}}
+.opt{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;padding:16px}
+.opt.on{border-color:var(--accent)}
+.opt b{display:block;font-weight:700}
+.opt .sm{display:block;margin-top:4px}
+.terms{margin-top:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px;max-height:160px;overflow:auto;font-size:13px;white-space:pre-line;color:var(--muted)}
+.consent{display:flex;align-items:flex-start;gap:8px;margin-top:10px;font-size:14px;cursor:pointer}
+.consent input{accent-color:var(--accent);margin-top:4px}
+.opt .primary,.opt .secondary{width:100%;margin-top:12px}
 footer{color:var(--muted);font-size:14px}
 footer a{color:var(--contract)}
-.muted{color:var(--muted);font-size:14px}
 </style>
 </head>
 <body>
-<header class="band"><div class="wrap">
-  <div class="hrow">
-    <div>
-      <h1>Каталог и корзина</h1>
-      <p>Механики сайта покупателя — целиком в браузере: поиск с подсказками, товарные группы,
-         карточка товара, корзина и оформление. Цены считает тот же движок коммерческих условий,
-         что на бэкенде прототипа: договор и акции подставляются под выбранного клиента и дату.
-         Ничего никуда не отправляется; корзина живёт в этом браузере.</p>
-    </div>
-    <nav class="hacts" aria-label="Действия">
-      <div class="search">
-        <input id="q" type="search" placeholder="Поиск: ежедневник, Parker, посуда…" aria-label="Поиск по каталогу" autocomplete="off">
-        <div id="sugg" class="sugg" hidden></div>
-      </div>
-      <label class="f">Я — клиент
-        <select id="cust"></select>
-      </label>
-      <button class="chip" data-palette-toggle aria-label="Палитра">◍ Пурпурная</button>
-      <a class="cartbtn" href="#/cart" id="cartbtn" title="Перейти в корзину">Корзина <span class="n" id="cartn">0</span></a>
-    </nav>
+<header class="band"><div class="wrap hd">
+  <div>
+    <a class="back" id="back" href="#/" hidden>← В каталог</a>
+    <h1 id="title">Каталог подарков</h1>
+    <p class="sub" id="subtitle"></p>
+  </div>
+  <div class="hacts">
+    <label class="f">Я — клиент
+      <select id="cust" aria-label="Я — клиент"><option value="">— выберите клиента —</option></select>
+    </label>
+    <button class="chip" data-palette-toggle aria-label="Палитра">◍ Пурпурная</button>
+    <a class="cartbtn" href="#/cart" id="cartlink" title="Корзина">Корзина <span class="n" id="cartn">0</span></a>
   </div>
 </div></header>
 
 <main class="band"><div class="wrap" id="view"></div></main>
 
-<footer class="band"><div class="wrap">
-  <a href="index.html">Витрина расчёта</a> · <a href="cart-demo.html">Макеты в корзине</a> ·
+<footer class="band" style="padding-top:0"><div class="wrap">
+  <a href="index.html">Витрина расчёта</a> · <a href="cart-demo.html">Сценарий макетов</a> ·
   <a href="layout.html">Проверка макета</a> · <a href="layout-admin.html">Админка пресетов</a> ·
   <a href="https://github.com/WiNick-code/gifts-sandbox">github.com/WiNick-code/gifts-sandbox</a>
-  <br>Клиенты, товары и цены — вымышленные. Код и правила — в репозитории песочницы.
+  <br>Клиенты, товары и цены — вымышленные. Статичное зеркало серверного прототипа: те же
+  страницы и та же механика, состояние живёт в этом браузере.
 </div></footer>
 
 <script>/*__ENGINE__*/</script>
+<script>
+// Каталог, категории, поиск и подсказки — код самого бэкенда (backend/src/catalog-fallback.js):
+// то, что сайт делает без Elasticsearch, здесь выполняется буквально.
+const catalogFallback = (() => {
+/*__CATALOG_FALLBACK__*/
+})();
+// Цена нанесения — правила калькулятора (frontend/lib/imprint-rules.js = calculator/main.py).
+const IMPRINT = (() => {
+/*__IMPRINT__*/
+return { IMPRINT_METHODS, PRINTING_RULES, calculateImprintLocal };
+})();
+// Расценка строки корзины — по месту в корзине (frontend/lib/priced-line.js): движок отвечает
+// строками в порядке отправки, и один товар двумя строками получает сумму каждой из них.
+const PRICED_LINE = (() => {
+/*__PRICED_LINE__*/
+return { pricedLineAt };
+})();
+// Ядро проверки макетов и автомат сценария корзины (layout/src) — тот же код, что в модуле.
+const LAYOUT = (() => {
+/*__LAYOUT__*/
+return { analyzePdf, checkLayout, describeParameter, PARAMS_BY_KEY, presetFingerprint, createScenario, syncLines, setLineLayout, saveWithoutLayout, orderWithRevision, issueCleanPermit, completeScenario, imprintsOf, scenarioVerdict, hashString };
+})();
+</script>
 <script>/*__PALETTE__*/</script>
 <script>
 {
-const DATA = /*__DATA__*/null;
+const DATA = /*__DATA__*/null;                 // товары, клиенты и условия прототипа
+const PRESETS = /*__PRESETS__*/null;           // каталог технологий (пресеты техтребований)
+const TERMS_TEXT = /*__TERMS__*/null;          // условия доработки макета — из кода модуля
+
 const catalog = {
   products: new Map(DATA.products.map(p => [p.sku, p])),
   customers: new Map(DATA.customers.map(c => [c.id, c])),
-  terms: DATA.terms
+  terms: DATA.terms,
 };
-const termById = new Map(DATA.terms.map(t => [t.id, t]));
+// id БД ↔ sku — по порядку init.sql, как в backend/src/engine.js
+const idBySku = new Map(DATA.products.map((p, i) => [p.sku, i + 1]));
+const skuById = new Map(DATA.products.map((p, i) => [String(i + 1), p.sku]));
+const ROWS = catalogFallback.toRows(catalog.products, idBySku);
 
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-const rub = n => formatRub(n);
-const fd = d => d ? d.split('-').reverse().join('.') : '';
-const SRC = { contract: 'Договор', promo: 'Акция', list: 'Прайс' };
-const ST = { launched: 'Запущен', awaiting_prepayment: 'Ждёт предоплату', blocked_credit_limit: 'Заблокирован: превышен лимит' };
-
-// ---- состояние: корзина и заказы демо живут в localStorage ----
-const KEY = 'gifts.shop.v1';
-const today = () => new Date().toISOString().slice(0, 10);
-let state = null;
-try { state = JSON.parse(localStorage.getItem(KEY)); } catch { state = null; }
-if (!state || !Array.isArray(state.lines) || !Array.isArray(state.orders)) {
-  state = { customerId: 'C-100', date: today(), lines: [], orders: [], debt: 0 };
-}
-if (!catalog.customers.has(state.customerId)) state.customerId = 'C-100';
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* квота — демо продолжается в памяти */ } };
-
-const initials = name => name.split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
-const brandOf = p => p.attributes?.['Бренд'] ?? '';
-
-// ---- поиск: подстрока в названии, артикуле, категории, бренде ----
-const norm = s => String(s ?? '').toLowerCase();
-const matchQ = (p, q) => !q || [p.name, p.sku, p.category, brandOf(p)].some(v => norm(v).includes(norm(q)));
-
-// ---- цены: тот же движок, что на бэкенде (priceCart по выбранному клиенту и дате) ----
-function priceLines(lines) {
-  return priceCart(catalog, state.customerId, lines, state.date);
-}
-function priceOne(sku, qty) {
-  return priceLines([{ sku, qty }]).lines[0];
+const fmt = n => Number(n || 0).toLocaleString('ru-RU');
+const fdDate = iso => {
+  if (!iso) return '';
+  const d = new Date(iso);
+  return /^\d{4}-\d{2}-\d{2}$/.test(iso)
+    ? d.toLocaleDateString('ru-RU', { dateStyle: 'short' })
+    : d.toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' });
+};
+const now = () => new Date().toISOString();
+const today = () => now().slice(0, 10);
+const uuid = () => crypto.randomUUID();
+const monogram = name => String(name ?? '').split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+function pluralRu(n, one, few, many) {
+  const m10 = n % 10, m100 = n % 100;
+  if (m10 === 1 && m100 !== 11) return one;
+  if (m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20)) return few;
+  return many;
 }
 
-// ---- корзина ----
-function addToCart(sku, qty) {
-  const line = state.lines.find(l => l.sku === sku);
-  if (line) line.qty += qty; else state.lines.push({ sku, qty });
-  save(); render();
-}
+// ---- состояние покупателя: клиент, корзина — те же ключи и форма строк, что у прототипа ----
+const CART_KEY = 'gifts_cart', CART_ID_KEY = 'gifts_cart_id', CUST_KEY = 'gifts_customer', SHOP_KEY = 'gifts.shop.v1';
+const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
+const write = (key, value) => { try { localStorage.setItem(key, value); } catch { /* квота — демо продолжается в памяти */ } };
 
-// ---- подсказки поиска ----
-function renderSugg() {
-  const q = $('q').value.trim();
-  const box = $('sugg');
-  if (q.length < 2) { box.hidden = true; box.innerHTML = ''; return; }
-  const hits = DATA.products.filter(p => matchQ(p, q)).slice(0, 8);
-  box.innerHTML = hits.map(p =>
-    `<button data-go="${esc(p.sku)}">${esc(p.name)}<span class="meta">${esc(p.sku)} · ${esc(p.category)}</span></button>`).join('')
-    || '<button disabled>Ничего не нашлось</button>';
-  box.hidden = false;
-}
-function hideSugg() { $('sugg').hidden = true; }
+let cartId = localStorage.getItem(CART_ID_KEY);
+if (!cartId) { cartId = uuid(); write(CART_ID_KEY, cartId); }
+let customerId = localStorage.getItem(CUST_KEY) || null;
+if (customerId && !catalog.customers.has(customerId)) customerId = null;
 
-// ---- вид: каталог ----
-function viewCatalog() {
-  const cats = new Map();
-  for (const p of DATA.products) cats.set(p.category, (cats.get(p.category) ?? 0) + 1);
-  const catList = [...cats.entries()].sort((a, b) => a[0].localeCompare(b[0], 'ru'));
-  const chips = [`<button data-cat="" aria-pressed="${ui.cat === ''}">Все<span class="n">${DATA.products.length}</span></button>`]
-    .concat(catList.map(([c, n]) => `<button data-cat="${esc(c)}" aria-pressed="${ui.cat === c}">${esc(c)}<span class="n">${n}</span></button>`));
-  const items = DATA.products.filter(p => (ui.cat === '' || p.category === ui.cat) && matchQ(p, ui.q));
-  const cards = items.map(p => {
-    const l = priceOne(p.sku, 1);
-    const cut = l.unitPrice < l.listPrice - 0.005;
-    return `<div class="pcard" data-go="${esc(p.sku)}" role="link" tabindex="0" aria-label="${esc(p.name)} — открыть карточку">
-      <span class="pav" aria-hidden="true">${esc(initials(p.name))}</span>
-      <b>${esc(p.name)}</b>
-      <span class="meta">${esc(p.sku)}${brandOf(p) ? ' · ' + esc(brandOf(p)) : ''}</span>
-      <span class="cat">${esc(p.category)}</span>
-      <span class="price">${cut ? `<s>${rub(l.listPrice)}</s>` : ''}<b>${rub(l.unitPrice)}</b>${cut ? `<span class="tag" title="${esc(l.applied.title)}">${esc(l.applied.title)}</span>` : ''}</span>
-      <button class="sm" data-add="${esc(p.sku)}">В корзину</button>
-    </div>`;
-  }).join('');
-  $('view').innerHTML = `
-    <div class="cats">${chips.join('')}</div>
-    <p class="found">${ui.q ? `По запросу «${esc(ui.q)}» ` : ''}Найдено: ${items.length} из ${DATA.products.length}</p>
-    ${cards ? `<div class="pgrid">${cards}</div>` : '<div class="empty">Ничего не нашлось — попробуйте другой запрос или категорию.</div>'}`;
+// «Какая это позиция»: товар + метод нанесения + тираж + цвета (как в context/CartContext.js)
+const lineKey = item => [item.product_id, item.print_method_code, item.quantity, Number(item.colors) || 1].join('_');
+function freshLineId(key, taken) {
+  let id = key;
+  for (let n = 2; taken.has(id); n += 1) id = key + '.' + n;
+  return id;
 }
-
-// ---- вид: карточка товара ----
-function viewProduct(sku) {
-  const p = catalog.products.get(sku);
-  if (!p) { location.hash = '#/'; return; }
-  const qty = Math.max(1, Math.round(ui.pqty) || 1);
-  const l = priceOne(sku, qty);
-  const inCart = state.lines.find(x => x.sku === sku);
-  const attrs = Object.entries(p.attributes ?? {}).filter(([k]) => k !== 'Картинка');
-  const hints = l.candidates.filter(c => c.status === 'not_eligible' && c.reason).slice(0, 3).map(c =>
-    `<div class="hint"><span>${esc(c.title)}: ${esc(c.reason)}</span></div>`).join('');
-  const cands = l.candidates.map(c => `
-    <li><span><span class="${c.status === 'applied' ? 'ok' : 'no'}">${c.status === 'applied' ? '✔' : '·'}</span> ${esc(c.title)}
-      <small>${esc(c.reason ?? '')}</small></span>
-      <span>${c.unitPrice == null ? '' : esc(rub(c.unitPrice))}</span></li>`).join('');
-  $('view').innerHTML = `
-    <p class="crumb"><a href="#/">Каталог</a> / <a href="#/" data-cat-link="${esc(p.category)}">${esc(p.category)}</a> / ${esc(p.name)}</p>
-    <div class="prod">
-      <div class="pmain">
-        <span class="pav" aria-hidden="true">${esc(initials(p.name))}</span>
-        <h2>${esc(p.name)}</h2>
-        <p class="meta">Артикул ${esc(p.sku)}${brandOf(p) ? ' · бренд ' + esc(brandOf(p)) : ''} · ${esc(p.category)}</p>
-        ${attrs.length ? `<dl class="attrs">${attrs.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : ''}
-        <p class="desc">${esc(p.description ?? '')}</p>
-      </div>
-      <div class="pside">
-        <div class="kv"><span>Прайс за ${esc(p.unit ?? 'шт.')}</span><b>${rub(l.listPrice)}</b></div>
-        <div class="kv"><span>Ваша цена за шт.</span><b style="color:var(--accent)">${rub(l.unitPrice)}</b></div>
-        <div class="kv"><span>Сумма за ${qty} ${esc(p.unit ?? 'шт.')}</span><b>${rub(l.total)}</b></div>
-        <div class="applied"><span class="badge b-${l.applied.source}">${SRC[l.applied.source]}</span><span>${esc(l.applied.title)}</span></div>
-        ${hints}
-        <div class="qtyrow">
-          <label class="f">Количество, ${esc(p.unit ?? 'шт.')}<input id="pqty" type="number" min="1" step="1" inputmode="numeric" value="${qty}"></label>
-          <span class="muted" id="psum">${rub(l.total)}</span>
-        </div>
-        <button class="primary" data-addqty="${esc(sku)}">${inCart ? `Добавить ещё — в корзине ${inCart.qty}` : 'Добавить в корзину'}</button>
-        ${cands ? `<details><summary>Почему такая цена</summary><ul class="cand">${cands}</ul></details>` : ''}
-        <p class="muted" style="margin-top:12px"><a href="#/cart">Перейти в корзину</a></p>
-      </div>
-    </div>`;
-}
-
-// ---- вид: корзина ----
-function viewCart() {
-  if (!state.lines.length) {
-    $('view').innerHTML = `<div class="card"><h2>Корзина</h2>
-      <div class="empty">Корзина пуста. <a href="#/">Перейти в каталог</a> — добавьте товары и вернитесь сюда.</div></div>
-      ${ordersBlock()}`;
-    return;
+function stableLineId(item, taken) {
+  if (typeof item.cartItemId === 'string' && item.cartItemId && !taken.has(item.cartItemId)) {
+    taken.add(item.cartItemId);
+    return item.cartItemId;
   }
-  const customer = catalog.customers.get(state.customerId);
-  const priced = priceLines(state.lines);
-  const lines = priced.lines.map((l, i) => {
-    const hints = l.candidates.filter(c => c.status === 'not_eligible' || c.status === 'limit').map(c => {
-      const t = termById.get(c.termId);
-      if (c.status === 'limit')
-        return `<div class="hint"><span>${esc(c.title)}: ${esc(c.reason)}</span><button class="sm" data-setqty="${i}" data-q="${t?.maxQtyPerOrder}">Скорректировать до ${t?.maxQtyPerOrder}</button></div>`;
-      const need = (t?.minQty ?? 0) - l.qty;
-      return `<div class="hint"><span>До «${esc(c.title)}» не хватает ${need} шт.</span><button class="sm" data-setqty="${i}" data-q="${t?.minQty}">Довести до ${t?.minQty}</button></div>`;
-    }).join('');
-    const cands = l.candidates.filter(c => c.status !== 'not_eligible' || c.reason).map(c => `
-      <li><span><span class="${c.status === 'applied' ? 'ok' : 'no'}">${c.status === 'applied' ? '✔' : '·'}</span> ${esc(c.title)}
-        <small>${esc(c.reason ?? '')}${c.document ? ' · договор ' + esc(c.document.number ?? '') + ' от ' + esc(fd(c.document.date)) : ''}</small></span>
-        <span>${c.unitPrice == null ? '' : esc(rub(c.unitPrice))}</span></li>`).join('');
-    return `<div class="line">
-      <div class="lh">
-        <div><div class="nm">${esc(l.name)}</div><div class="sku">${esc(l.sku)} · ${esc(catalog.products.get(l.sku).category)}</div></div>
-        <div class="qty"><input type="number" min="1" step="1" inputmode="numeric" value="${l.qty}" data-qty="${i}" aria-label="Количество, шт.">
-          <button class="x" data-del="${i}" aria-label="Убрать из корзины">✕</button></div>
+  const id = freshLineId(lineKey(item), taken);
+  taken.add(id);
+  return id;
+}
+let cart = read(CART_KEY, []);
+if (!Array.isArray(cart)) cart = [];
+{ const taken = new Set();
+  cart = cart.map(i => ({ ...i, colors: Number(i.colors) || 1, presetId: i.presetId ?? null, cartItemId: stableLineId(i, taken) })); }
+const saveCart = () => write(CART_KEY, JSON.stringify(cart));
+// Данные «бэкенда в браузере»: сценарий макетов, объекты, заказы, сохранённые корзины
+const shop = Object.assign({ scenario: null, objects: {}, orders: [], savedCarts: [] }, read(SHOP_KEY, {}));
+const saveShop = () => write(SHOP_KEY, JSON.stringify(shop));
+
+const addToCart = item => {
+  const key = lineKey(item);
+  const idx = cart.findIndex(i => lineKey(i) === key);
+  if (idx >= 0) cart[idx] = { ...item, cartItemId: cart[idx].cartItemId };
+  else cart.push({ ...item, cartItemId: freshLineId(key, new Set(cart.map(i => i.cartItemId))) });
+  saveCart();
+};
+const updateItem = (cartItemId, patch) => { cart = cart.map(i => (i.cartItemId === cartItemId ? { ...i, ...patch } : i)); saveCart(); };
+const removeFromCart = cartItemId => { cart = cart.filter(i => i.cartItemId !== cartItemId); saveCart(); };
+const clearCart = () => { cart = []; saveCart(); };
+
+// ---- «API сайта» в браузере: те же функции, что lib/api.js, — без сети ----
+const api = {
+  fetchCategories: () => catalogFallback.listCategories(ROWS),
+  searchProducts: q => catalogFallback.search(ROWS, q),
+  fetchAutocomplete: q => catalogFallback.autocomplete(ROWS, q),
+  fetchProductsByCategory: category => catalogFallback.listProducts(ROWS, { category }),
+  fetchProduct: id => catalogFallback.productById(ROWS, id),
+  // Расценка строк движком условий (POST /api/cart/price): зависит от клиента и даты.
+  // SKU можно передавать и как P-001, и как числовой id товара — как на бэкенде
+  priceLines(cid, lines, date) {
+    if (!cid || !lines.length) return null;
+    const cartLines = lines.map(l => ({ sku: skuById.get(String(l.sku ?? l.product_id)) ?? l.sku, qty: Math.max(1, Math.round(Number(l.qty) || 0)) }));
+    const priced = priceCart(catalog, cid, cartLines, date || today());
+    return { ...priced, lines: priced.lines.map(l => ({ ...l, product_id: idBySku.get(l.sku) ?? null })) };
+  },
+  // Цена нанесения: в рабочей системе — сервис-калькулятор, здесь — его правила
+  calculateImprint: req => IMPRINT.calculateImprintLocal(req),
+};
+
+// Строка корзины из карточки товара (pages/product/[id].js → handleAddToCart)
+function lineFromProduct(product, printMethod, qty, colors, calculation, pricedLine) {
+  const goodsTotal = pricedLine ? Number(pricedLine.total) : Number(product.price) * qty;
+  const printTotal = calculation ? Number(calculation.total_price) : 0;
+  return {
+    product_id: product.id,
+    product_name: product.name,
+    product_brand: product.brand,
+    product_price: Number(product.price),
+    print_method_code: printMethod,
+    print_method_name: calculation ? calculation.print_method_name : printMethod,
+    quantity: qty,
+    colors: parseInt(colors) || 1,
+    print_price_per_unit: calculation ? calculation.price_per_unit : 0,
+    setup_fee: calculation ? calculation.setup_fee : 0,
+    print_total: printTotal,
+    goods_total: goodsTotal,
+    line_total: goodsTotal + printTotal,
+    production_days: calculation ? calculation.production_days : 0,
+    presetId: null, // технологию (пресет техтребований) подберёт корзина по методу нанесения
+  };
+}
+
+// ---- «внешний модуль» в браузере: каталог технологий и сценарий макетов ----
+const presetViews = PRESETS.presets.map(p => ({
+  id: p.id, status: 'active', version: 1, preset: p,
+  // сводка требований — те же формулировки, что отдаёт сервис (describeParameter)
+  summary: p.parameters.filter(q => q.key !== 'manual-note').map(q => LAYOUT.describeParameter(q)),
+  manualCount: p.parameters.filter(q => LAYOUT.PARAMS_BY_KEY.get(q.key)?.mode === 'manual').length,
+}));
+const byId = new Map(presetViews.map(p => [p.id, p]));
+const byMethod = new Map(presetViews.filter(p => p.preset.prototypeMethod).map(p => [p.preset.prototypeMethod, p]));
+const presetOf = item => {
+  if (item.presetId) return byId.get(item.presetId) || null;
+  return byMethod.get(item.print_method_code) || null;
+};
+const groupsOf = () => {
+  const map = new Map();
+  for (const p of presetViews) {
+    if (!map.has(p.preset.group)) map.set(p.preset.group, []);
+    map.get(p.preset.group).push(p);
+  }
+  return [...map.entries()];
+};
+const TERMS = { version: 1, text: TERMS_TEXT, fingerprint: LAYOUT.hashString(TERMS_TEXT) };
+const checkIdOf = (layoutId, presetId, version) => layoutId.slice(0, 16) + ':' + presetId + ':v' + version;
+const MAX_PDF = 25 * 1024 * 1024;
+
+async function browserInflate(data) {
+  const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate'));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+async function sha256Hex(bytes) {
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+// Объекты макетов — «Git-метод»: имя = SHA-256 содержимого. В localStorage — только небольшие
+// файлы; крупный живёт в памяти страницы (после перезагрузки его нельзя перепроверить).
+const memObjects = new Map();
+const getObject = layoutId => memObjects.get(layoutId) || shop.objects[layoutId] || null;
+function bytesToB64(bytes) {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+const putObject = (layoutId, fileName, bytes) => {
+  const b64 = bytesToB64(bytes);
+  memObjects.set(layoutId, { fileName, b64 });
+  if (b64.length <= 2_000_000) shop.objects[layoutId] = { fileName, b64 };
+};
+
+const mod = {
+  view() {
+    const s = shop.scenario;
+    if (!s) return null;
+    return {
+      id: s.id, status: s.status, iteration: s.iteration,
+      permit: s.permit ? { token: s.permit.token, mode: s.permit.mode, issuedAt: s.permit.issuedAt } : null,
+      lines: s.lines.map(line => ({
+        lineId: line.lineId, presetId: line.presetId,
+        presetName: byId.get(line.presetId)?.preset.name ?? line.presetId,
+        layout: line.layout,
+        stale: false, // каталог технологий в демке не меняется — отчёты не устаревают
+      })),
+    };
+  },
+  verdict() {
+    const v = LAYOUT.scenarioVerdict(shop.scenario);
+    return {
+      blocked: v.blocked, iteration: v.iteration, attached: v.attached, detached: v.detached,
+      failing: v.failing.map(f => ({
+        lineId: f.lineId, presetId: f.presetId,
+        presetName: byId.get(f.presetId)?.preset.name ?? f.presetId,
+        layoutId: f.layoutId, fileName: f.fileName, issues: f.issues,
+        errors: f.issues.filter(i => i.severity === 'error').length,
+      })),
+    };
+  },
+  response() { return { scenario: this.view(), verdict: this.verdict() }; },
+  // Открыть (или взять открытым) сценарий корзины: POST /api/layout/scenarios
+  openScenario({ cartId: cid, customerId: cust, lines }) {
+    let s = shop.scenario;
+    if (s && s.status === 'open') s = LAYOUT.syncLines(s, lines, now());
+    else s = LAYOUT.createScenario({ id: uuid(), cartId: cid, customerId: cust, lines, now: now() });
+    if (cust) s = { ...s, customerId: cust };
+    shop.scenario = s; saveShop();
+    return this.response();
+  },
+  async checkObject(layoutId, presetId) {
+    const obj = getObject(layoutId);
+    if (!obj) throw new Error('Файл макета недоступен в этой сессии — загрузите его заново');
+    const bytes = Uint8Array.from(atob(obj.b64), c => c.charCodeAt(0));
+    const preset = byId.get(presetId)?.preset;
+    if (!preset) throw new Error('Технология недоступна');
+    const facts = await LAYOUT.analyzePdf(bytes, browserInflate);
+    const { ok, issues } = LAYOUT.checkLayout(facts, preset);
+    return {
+      checkId: checkIdOf(layoutId, presetId, 1), ok, issues, presetId,
+      presetVersion: 1, presetFingerprint: LAYOUT.presetFingerprint(preset), checkedAt: now(),
+    };
+  },
+  // Прикрепить макет к строке: PUT /api/layout/scenarios/:id/lines/:lineId/layout
+  async attach(lineId, { bytes, fileName }) {
+    const s = shop.scenario;
+    const line = s.lines.find(l => l.lineId === lineId);
+    if (!line) throw new Error('В сценарии нет строки ' + lineId);
+    const layoutId = await sha256Hex(bytes);
+    putObject(layoutId, fileName, bytes);
+    const check = await this.checkObject(layoutId, line.presetId);
+    shop.scenario = LAYOUT.setLineLayout(s, lineId, { state: 'attached', layoutId, fileName, source: 'upload', check }, now());
+    saveShop();
+    return this.response();
+  },
+  // Снять макет: DELETE …/layout
+  remove(lineId) {
+    shop.scenario = LAYOUT.setLineLayout(shop.scenario, lineId, { state: 'none' }, now());
+    saveShop();
+    return this.response();
+  },
+  // Повторная проверка тем же файлом: POST …/recheck
+  async recheck(lineId) {
+    const line = shop.scenario.lines.find(l => l.lineId === lineId);
+    if (!line) throw new Error('В сценарии нет строки ' + lineId);
+    if (line.layout.state === 'none') throw new Error('К строке не прикреплён макет — загрузите PDF');
+    const { layoutId, fileName, source } = line.layout;
+    const check = await this.checkObject(layoutId, line.presetId);
+    shop.scenario = LAYOUT.setLineLayout(shop.scenario, lineId, { state: 'attached', layoutId, fileName, source, check }, now());
+    saveShop();
+    return this.response();
+  },
+  // Решение сценария перед оформлением: POST …/resolve
+  resolve() {
+    const s = shop.scenario;
+    if (s.status === 'completed') throw new Error('Сценарий уже завершён заказом ' + (s.orderId ?? ''));
+    const verdict = this.verdict();
+    if (s.permit?.mode === 'revision') {
+      return { allowed: true, mode: 'revision', permitToken: s.permit.token, verdict, terms: TERMS, imprints: LAYOUT.imprintsOf(s), scenario: this.view() };
+    }
+    if (verdict.blocked) return { allowed: false, verdict, terms: TERMS, scenario: this.view() };
+    const permitted = LAYOUT.issueCleanPermit(s, uuid(), now());
+    shop.scenario = permitted; saveShop();
+    return { allowed: true, mode: permitted.permit?.mode ?? null, permitToken: permitted.permit?.token ?? null, verdict, imprints: LAYOUT.imprintsOf(permitted), scenario: this.view() };
+  },
+  // Решение клиента: POST …/decisions
+  decide(decision, termsVersion) {
+    let s = shop.scenario;
+    const extra = {};
+    if (decision === 'save-without-layout') s = LAYOUT.saveWithoutLayout(s, now());
+    else {
+      const version = Number(termsVersion);
+      if (!Number.isInteger(version) || version < 1) throw new Error('Для оформления с доработкой нужно согласие: передайте termsVersion');
+      s = LAYOUT.orderWithRevision(s, { termsVersion: version, termsFingerprint: TERMS.fingerprint, currentTermsVersion: TERMS.version, token: uuid() }, now());
+      extra.permitToken = s.permit?.token ?? null;
+      extra.mode = 'revision';
+    }
+    shop.scenario = s; saveShop();
+    return { ...this.response(), ...extra };
+  },
+  // Сайт оформил заказ: сценарий закрывается номером заказа
+  complete(token, orderId) {
+    const s = LAYOUT.completeScenario(shop.scenario, { token, orderId }, now());
+    shop.scenario = s; saveShop();
+    return { scenarioId: s.id, orderId: s.orderId, mode: s.permit?.mode ?? null, iteration: s.iteration, agreement: s.permit?.agreement ?? null, imprints: LAYOUT.imprintsOf(s) };
+  },
+};
+
+// ---- шапка ----
+function renderHead({ title, subtitle = '', back = null, backLabel = '← В каталог' } = {}) {
+  $('title').textContent = title;
+  $('subtitle').textContent = subtitle;
+  const b = $('back');
+  b.hidden = !back;
+  if (back) { b.href = back; b.textContent = backLabel; }
+  $('cartn').textContent = String(cart.length);
+  const sel = $('cust');
+  if (sel.options.length === 1) sel.insertAdjacentHTML('beforeend', DATA.customers.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join(''));
+  sel.value = customerId || '';
+  document.title = title + ' — демо';
+}
+
+// ---- стартовая: поиск с подсказками + товарные группы (pages/index.js) ----
+let suggestions = [];
+function viewHome() {
+  renderHead({ title: 'Каталог подарков', subtitle: 'Поиск, товарные группы, карточка товара и корзина — механики серверного прототипа, в браузере' });
+  const cats = api.fetchCategories();
+  $('view').innerHTML = `
+    <form id="searchForm" class="search">
+      <div class="sbox">
+        <input id="q" type="text" placeholder="Поиск: термокружка, ежедневник, Parker..." autocomplete="off" aria-label="Поиск по каталогу">
+        <div id="sugg" class="sugg" hidden></div>
       </div>
-      <div class="nums">
-        <div>Прайс: ${rub(l.listPrice)}</div>
-        <div>Итог за шт.: <span class="fin">${rub(l.unitPrice)}</span></div>
-        <div>Сумма: <b>${rub(l.total)}</b></div>
-      </div>
-      <div class="applied"><span class="badge b-${l.applied.source}">${SRC[l.applied.source]}</span><span>${esc(l.applied.title)}</span></div>
-      ${hints}
-      ${cands ? `<details><summary>Почему такая цена</summary><ul class="cand">${cands}</ul></details>` : ''}
-    </div>`;
-  }).join('');
-  const lim = customer.payment.type === 'deferral_limit';
-  const pct = priced.listTotal ? (priced.savings / priced.listTotal * 100).toLocaleString('ru-RU', { maximumFractionDigits: 1 }) : '0';
-  $('view').innerHTML = `<div class="cols">
-    <div class="card"><h2>Корзина</h2>
-      <div class="f" style="max-width:340px;margin-bottom:14px">Клиент и дата — от них зависят договор и акции
-        <div style="display:flex;gap:8px">
-          <select id="cust2"></select>
-          <input id="date2" type="date" value="${esc(state.date)}">
-        </div>
-      </div>
-      ${lines}
-      <p class="muted" style="margin-top:14px"><a href="#/">← Продолжить покупки</a></p>
+      <button type="submit" class="primary">Найти</button>
+    </form>
+    <h2>Категории</h2>
+    <div class="tiles">${cats.map(c => `<a class="tile" href="#/catalog/${encodeURIComponent(c)}"><span class="pav" aria-hidden="true">${esc(monogram(c))}</span><b>${esc(c)}</b></a>`).join('')}</div>`;
+  const q = $('q'), box = $('sugg');
+  const hide = () => { box.hidden = true; };
+  q.addEventListener('input', () => {
+    if (q.value.trim().length >= 2) {
+      suggestions = api.fetchAutocomplete(q.value);
+      box.innerHTML = suggestions.map(s => `<button type="button" data-sugg="${esc(s.name)}">${esc(s.name)}<span class="meta">${esc(s.brand ?? '')} · ${esc(s.category ?? '')}</span></button>`).join('');
+      box.hidden = suggestions.length === 0;
+    } else { suggestions = []; hide(); }
+  });
+  q.addEventListener('focus', () => { if (suggestions.length) box.hidden = false; });
+  q.addEventListener('blur', () => setTimeout(hide, 200));
+  box.addEventListener('mousedown', e => {
+    const b = e.target.closest('[data-sugg]');
+    if (b) { e.preventDefault(); hide(); location.hash = '#/search?q=' + encodeURIComponent(b.dataset.sugg); }
+  });
+  $('searchForm').addEventListener('submit', e => {
+    e.preventDefault();
+    if (q.value.trim().length > 0) { hide(); location.hash = '#/search?q=' + encodeURIComponent(q.value.trim()); }
+  });
+}
+
+// ---- карточка товара в сетке: страница группы и результаты поиска ----
+const justAdded = new Set();
+function productCard(row, { nameHtml, brandHtml, withCategory = false } = {}) {
+  const added = justAdded.has(row.id);
+  return `<div class="pcard">
+    <a class="pimg" href="#/product/${row.id}" aria-label="${esc(row.name)} — открыть карточку"><span class="pav" aria-hidden="true">${esc(monogram(row.name))}</span></a>
+    <div class="pbody">
+      <a class="pname" href="#/product/${row.id}">${nameHtml ?? esc(row.name)}</a>
+      ${row.brand ? `<p class="pbrand">${brandHtml ?? esc(row.brand)}</p>` : ''}
+      ${withCategory && row.category ? `<p class="pcat">${esc(row.category)}</p>` : ''}
+      <p class="pprice">${fmt(row.price)} ₽</p>
+      ${added
+        ? `<a class="incart" href="#/cart" title="Строка добавлена в корзину">✓ В корзине — перейти</a>`
+        : `<button class="sm" data-add="${row.id}">В корзину</button>`}
     </div>
-    <div>
-      <div class="card">
-        <h2>Оформление</h2>
-        <div class="kv"><span>По прайсу</span><b>${rub(priced.listTotal)}</b></div>
-        <div class="kv"><span>Ваша выгода</span><b style="color:var(--ok)">${rub(priced.savings)} · ${pct}%</b></div>
-        <div class="kv total"><span><b>Итого</b></span><b>${rub(priced.total)}</b></div>
-        <p class="muted" style="margin:10px 0 0">Оплата: ${esc(payText(customer.payment))}</p>
-        ${lim ? `<label class="f" style="margin-top:10px">Текущая задолженность, ₽<input id="debt" type="number" min="0" step="1000" inputmode="numeric" value="${state.debt}"></label>` : ''}
-        <button class="primary" id="checkout" style="margin-top:14px">Оформить заказ</button>
-        <p class="muted" style="margin-top:8px">Демо: цены зафиксирует движок (launchOrder), заказ живёт только в этом браузере.</p>
+  </div>`;
+}
+// Быстрое добавление из сетки: технология по умолчанию — как у карточки товара (шелкография, 50 шт., 1 цвет)
+function quickAdd(id, btn) {
+  const product = api.fetchProduct(id);
+  if (!product) return;
+  const calculation = api.calculateImprint({ productId: product.id, method: 'silk', quantity: 50, colors: 1 });
+  const pricedLine = (api.priceLines(customerId, [{ sku: product.sku, qty: 50 }]) || { lines: [null] }).lines[0];
+  addToCart(lineFromProduct(product, 'silk', 50, 1, calculation, pricedLine));
+  justAdded.add(product.id);
+  $('cartn').textContent = String(cart.length);
+  btn.outerHTML = `<a class="incart" href="#/cart" title="Строка добавлена в корзину">✓ В корзине — перейти</a>`;
+}
+
+// ---- товары группы: /catalog/[category] ----
+function viewCategory(category) {
+  renderHead({ title: category, back: '#/', backLabel: '← Назад к категориям' });
+  const products = api.fetchProductsByCategory(category);
+  $('view').innerHTML = products.length
+    ? `<div class="pgrid">${products.map(p => productCard(p)).join('')}</div>`
+    : '<p class="muted">Товары не найдены</p>';
+}
+
+// ---- результаты поиска: /search?q=… ----
+function viewSearch(q) {
+  const data = api.searchProducts(q);
+  renderHead({ title: 'Поиск: ' + q, subtitle: 'Найдено товаров: ' + data.total, back: '#/', backLabel: '← Назад к категориям' });
+  $('view').innerHTML = data.results.length
+    ? `<div class="pgrid">${data.results.map(p => productCard(p, {
+        nameHtml: p.highlight?.name?.[0], brandHtml: p.highlight?.brand?.[0], withCategory: true,
+      })).join('')}</div>`
+    : '<div class="empty"><p>Ничего не найдено</p><p class="small">Попробуйте изменить запрос</p></div>';
+}
+
+// ---- карточка товара: /product/[id] ----
+const pv = { id: null, method: 'silk', qty: 50, colors: 1 };
+function viewProduct(id) {
+  const product = api.fetchProduct(id);
+  if (!product) { renderHead({ title: 'Товар не найден', back: '#/' }); $('view').innerHTML = '<p class="muted">Товар не найден</p>'; return; }
+  if (pv.id !== String(id)) { pv.id = String(id); pv.method = 'silk'; pv.qty = 50; pv.colors = 1; }
+  renderHead({ title: product.name, subtitle: product.brand ?? '', back: '#/' });
+  const colorsDisabled = pv.method === 'laser' || pv.method === 'dtf';
+  $('view').innerHTML = `<div class="prod">
+    <div class="pmain">
+      <div class="pimg" aria-hidden="true"><span class="pav">${esc(monogram(product.name))}</span></div>
+      <p class="desc">${esc(product.description ?? '')}</p>
+      <div class="bigprice">${fmt(product.price)} ₽</div>
+      <div class="muted small">Цена за 1 шт. без нанесения</div>
+      <div id="yourPrice"></div>
+    </div>
+    <div class="pside">
+      <h2>Расчет нанесения логотипа</h2>
+      <label class="f">Метод нанесения
+        <select id="method" aria-label="Метод нанесения">${IMPRINT.IMPRINT_METHODS.map(m => `<option value="${m}"${pv.method === m ? ' selected' : ''}>${esc(IMPRINT.PRINTING_RULES[m].name)}</option>`).join('')}</select>
+      </label>
+      <div class="two">
+        <label class="f">Тираж (шт.)<input id="qty" type="number" min="1" inputmode="numeric" value="${pv.qty}"></label>
+        <label class="f">Количество цветов<input id="colors" type="number" min="1" max="4" value="${pv.colors}"${colorsDisabled ? ' disabled' : ''}></label>
       </div>
-      ${ordersBlock()}
+      <div id="calcBox"></div>
+    </div>
+  </div>`;
+  renderYourPrice(product);
+  renderCalc(product);
+}
+function renderYourPrice(product) {
+  const box = $('yourPrice');
+  if (!box) return;
+  const qty = Math.max(1, parseInt(pv.qty) || 1);
+  const priced = customerId ? api.priceLines(customerId, [{ sku: product.sku, qty }]) : null;
+  const line = priced ? priced.lines[0] : null;
+  box.innerHTML = line
+    ? `<div class="yourprice">${line.unitPrice < line.listPrice
+        ? `<p class="oktext">Ваша цена: ${fmt(line.unitPrice)} ₽/шт. — ${esc(line.applied.title)}</p>`
+        : `<p class="muted">По вашим условиям цена без изменений.</p>`}
+        ${line.candidates.filter(c => c.status === 'not_eligible').map(c => `<p class="reason">💡 ${esc(c.reason)}</p>`).join('')}
+      </div>`
+    : '<p class="notice">Выберите клиента в шапке — для некоторых клиентов действуют договорные цены и акции.</p>';
+}
+function renderCalc(product) {
+  const box = $('calcBox');
+  if (!box) return;
+  const qty = Math.max(1, parseInt(pv.qty) || 1);
+  const pricedLine = customerId ? (api.priceLines(customerId, [{ sku: product.sku, qty }]) || { lines: [null] }).lines[0] : null;
+  // Товары — по движку: договор/акция применены. Нанесение — калькулятор.
+  const goodsTotal = pricedLine ? Number(pricedLine.total) : Number(product.price) * qty;
+  const calculation = api.calculateImprint({ productId: product.id, method: pv.method, quantity: qty, colors: parseInt(pv.colors) || 1 });
+  const printTotal = Number(calculation.total_price);
+  box.innerHTML = `
+    <div class="totals">
+      <div class="kv"><span>Товары (${qty} шт.):</span><b>${fmt(goodsTotal)} ₽</b></div>
+      <div class="kv"><span>Нанесение (${fmt(calculation.price_per_unit)} ₽/шт.):</span><b>${fmt(printTotal)} ₽</b></div>
+      ${calculation.setup_fee > 0 ? `<div class="kv dim"><span>в т.ч. приладка:</span><b>${fmt(calculation.setup_fee)} ₽</b></div>` : ''}
+      <div class="kv"><span>Срок производства:</span><b>${calculation.production_days} раб. дней</b></div>
+      <div class="grand"><span>Итого:</span><b>${fmt(goodsTotal + printTotal)} ₽</b></div>
+    </div>
+    <button class="primary" id="addToCart">Добавить в корзину</button>
+    <p class="muted small" style="margin-top:8px;text-align:center">Макет нанесения приложите в корзине — там модуль проверки проверит его по техтребованиям.</p>`;
+  $('addToCart').addEventListener('click', () => {
+    addToCart(lineFromProduct(product, pv.method, qty, pv.colors, calculation, pricedLine));
+    location.hash = '#/cart';
+  });
+}
+
+// ---- корзина: pages/cart.js ----
+const cp = { scenario: null, verdict: null, blocked: null, busy: false, launchError: null, dialogError: null, order: null, savedNotice: null, agreed: false, lineBusy: new Set(), lineErrors: new Map() };
+const apply = data => { if (data.scenario) cp.scenario = data.scenario; if (data.verdict) cp.verdict = data.verdict; };
+// Состав сценария: строка корзины → технология (пресет). Строке без технологии макет не проверить.
+function syncScenario() {
+  if (!cart.length) { cp.scenario = null; cp.verdict = null; return; }
+  const lines = cart.map(item => ({ lineId: item.cartItemId, presetId: presetOf(item)?.id || null }));
+  if (lines.some(l => !l.presetId)) { cp.scenario = null; cp.verdict = null; return; }
+  apply(mod.openScenario({ cartId, customerId, lines }));
+}
+const scenarioPathLine = cartItemId => cp.scenario?.lines.find(l => l.lineId === cartItemId) ?? null;
+
+function issueList(issues, openByDefault = false) {
+  if (!issues?.length) return '';
+  const label = (severity, n) => severity === 'error'
+    ? `${n} ${pluralRu(n, 'несоответствие', 'несоответствия', 'несоответствий')}`
+    : severity === 'warning' ? `${n} ${pluralRu(n, 'оценка', 'оценки', 'оценок')}` : `${n} ${pluralRu(n, 'пункт', 'пункта', 'пунктов')} проверит технолог`;
+  const groups = ['error', 'warning', 'manual'].map(sev => [sev, issues.filter(i => i.severity === sev)]).filter(([, list]) => list.length > 0);
+  const MARK = { error: '✖', warning: '!', manual: '○' };
+  return `<details class="issues"${openByDefault ? ' open' : ''}>
+    <summary>${groups.map(([sev, list], idx) => `${idx > 0 ? ' · ' : ''}<span class="sev-${sev}"${sev === 'error' ? ' style="font-weight:600"' : ''}>${label(sev, list.length)}</span>`).join('')}</summary>
+    <ul>${groups.map(([sev, list]) => list.map(i => `<li class="sev-${sev}"><span class="mark" aria-hidden="true">${MARK[sev]}</span><span>${esc(i.message)}${i.expected ? ` <span class="muted">(требование: ${esc(i.expected)}${i.actual ? ', в макете: ' + esc(i.actual) : ''})</span>` : ''}</span></li>`).join('')).join('')}</ul>
+  </details>`;
+}
+
+function uploadLabel(cartItemId, text, busy) {
+  return `<label class="upl${busy ? ' busy' : ''}">${busy ? 'Проверяем макет…' : text}<input type="file" accept="application/pdf,.pdf" data-upload="${esc(cartItemId)}"${busy ? ' disabled' : ''}></label>`;
+}
+
+function lineCard(item, pricedLine) {
+  const preset = presetOf(item);
+  const line = scenarioPathLine(item.cartItemId);
+  const layout = line?.layout;
+  const busy = cp.lineBusy.has(item.cartItemId);
+  const check = layout?.state === 'attached' ? layout.check : layout?.state === 'detached' ? layout.lastCheck : null;
+  const groups = groupsOf();
+  const applied = pricedLine?.applied;
+  const href = '#/product/' + item.product_id;
+  return `<div class="line">
+    <a class="limg" href="${href}"><span class="pav" aria-hidden="true">${esc(monogram(item.product_name))}</span></a>
+    <div class="lbody">
+      <a class="lname" href="${href}">${esc(item.product_name)}</a>
+      <label class="ltech">Нанесение:
+        <select data-preset-line="${esc(item.cartItemId)}" aria-label="Технология нанесения"${busy ? ' disabled' : ''}>
+          ${!preset ? '<option value="" disabled selected>технология недоступна — выберите другую</option>' : ''}
+          ${groups.map(([group, list]) => `<optgroup label="${esc(group)}">${list.map(p => `<option value="${esc(p.id)}"${preset?.id === p.id ? ' selected' : ''}>${esc(p.preset.name)}</option>`).join('')}</optgroup>`).join('')}
+        </select>
+      </label>
+      ${preset ? `<details class="reqs"><summary>Требования к макету: ${preset.summary.length} параметров${preset.manualCount > 0 ? `, ${preset.manualCount} пунктов проверит технолог` : ''}</summary>
+        <div class="spec">${preset.summary.map(s => `<span>${esc(s)}</span>`).join('')}</div></details>` : ''}
+      <p class="lmeta">Тираж: <b>${item.quantity} шт.</b> · Цветов: <b>${item.colors}</b>${item.production_days > 0 ? ` · Срок: <b>${item.production_days} раб. дней</b>` : ''}</p>
+      ${pricedLine ? `<div class="lprice">
+        Товары: <b style="color:var(--ink)">${fmt(pricedLine.total)} ₽</b> (${fmt(pricedLine.unitPrice)} ₽/шт.${pricedLine.unitPrice < pricedLine.listPrice ? ` — по прайсу ${fmt(pricedLine.listPrice)} ₽` : ''})<br>
+        ${applied && applied.source !== 'list' ? `<span class="badge b-${applied.source === 'promo' ? 'promo' : 'contract'}">${applied.source === 'promo' ? 'Акция' : 'Договор'}</span> ${esc(applied.title)}<br>` : ''}
+        ${pricedLine.candidates.filter(c => c.status === 'not_eligible').map(c => `<span class="muted">${esc(c.reason)}</span><br>`).join('')}
+      </div>` : ''}
+      <div class="lprint">${item.print_method_code
+        ? `Нанесение: ${fmt(item.print_total)} ₽`
+        : 'Нанесение: цену рассчитает менеджер — у этой технологии нет калькулятора'}</div>
+      ${preset ? `<div class="lblock">
+        ${layout?.state === 'attached' ? `
+          <p style="margin:0"><span class="lfile">${esc(layout.fileName)}</span><span class="tag">${layout.source === 'library' ? 'из кабинета' : 'загружен'}</span></p>
+          ${check ? (check.ok
+            ? `<p class="oktext small" style="margin:4px 0 0">Соответствует техническим требованиям «${esc(preset.preset.name)}»</p>`
+            : `<p class="sev-error small" style="margin:4px 0 0;font-weight:600">Есть несоответствия требованиям «${esc(preset.preset.name)}» — с этим макетом заказ не оформить</p>`) : ''}
+          ${check ? issueList(check.issues, !check.ok) : ''}
+          <div class="acts">${uploadLabel(item.cartItemId, 'Заменить макет', busy)}<button class="linkbtn danger" data-remove-layout="${esc(item.cartItemId)}"${busy ? ' disabled' : ''}>Убрать макет</button></div>` : ''}
+        ${layout?.state === 'detached' ? `
+          <div class="detached">
+            <b>Макет снят — корзина сохранена без макета</b>
+            <p class="muted">${esc(layout.fileName)} · в прошлой проверке: ${check?.issues.filter(i => i.severity === 'error').length ?? 0} несоответствий</p>
+            ${check ? issueList(check.issues) : ''}
+            <p class="muted" style="margin-top:8px">Исправьте макет и загрузите снова — проверка запустится заново, и если макет пройдёт, оформление будет разрешено с ним.</p>
+            <div class="acts">${uploadLabel(item.cartItemId, 'Загрузить исправленный PDF', busy)}<button class="sm" data-recheck="${esc(item.cartItemId)}"${busy ? ' disabled' : ''} title="Проверить тот же файл ещё раз — например, после изменения требований">Проверить повторно</button></div>
+          </div>` : ''}
+        ${(!layout || layout.state === 'none') ? `
+          <p class="muted" style="margin:0 0 6px">Макет не приложен. Загрузите PDF — модуль проверит его по требованиям технологии; без макета логотип проверит технолог «Проект 111».</p>
+          <div class="acts">${uploadLabel(item.cartItemId, 'Загрузить PDF', busy)}</div>` : ''}
+      </div>` : ''}
+      ${cp.lineErrors.has(item.cartItemId) ? `<p class="lerr">${esc(cp.lineErrors.get(item.cartItemId))}</p>` : ''}
+    </div>
+    <div class="lside">
+      <div class="ltotal">${fmt((pricedLine ? pricedLine.total : 0) + Number(item.print_total))} ₽</div>
+      <button class="linkbtn danger" data-remove="${esc(item.cartItemId)}">Удалить</button>
     </div>
   </div>`;
 }
 
-function payText(p) {
-  return p.type === 'prepay' ? '100% предоплата'
-    : p.type === 'deferral' ? `отсрочка ${p.days} дн.`
-    : `отсрочка ${p.days} дн., лимит ${rub(p.limit)}`;
+function orderResult(order) {
+  const imprints = (order.lines ?? []).filter(l => l.imprint);
+  return `<div class="result">
+    <h2>Заказ ${esc(order.id)} запущен</h2>
+    <p class="muted">Цены зафиксированы ${esc(fdDate(order.fixedAt))}: ${fmt(order.total)} ₽. Дальше условия не изменят заказ.</p>
+    <p class="muted">${esc(order.reason ?? '')}</p>
+    ${order.needsLayoutRevision ? `<p class="rev">Требуется доработка макета: заказ оформлен с макетами как есть, дизайнеры поставщика исправят несоответствия и пришлют макет на утверждение. Согласие с условиями доработки (версия ${esc(order.revisionAgreement?.termsVersion)}) записано в заказе.</p>` : ''}
+    ${imprints.length > 0 ? `<div><p style="margin:0;font-weight:600">Макеты в заказе:</p>
+      <ul>${imprints.map(l => `<li>${esc(l.name)} — ${esc(l.imprint.presetName)} · ${esc(l.imprint.fileName)}${l.imprint.report?.ok === false ? ' <span class="sev-warning">(есть несоответствия — на доработке)</span>' : ''}</li>`).join('')}</ul></div>` : ''}
+    <div><a href="#/">Вернуться в каталог</a></div>
+  </div>`;
 }
 
-function ordersBlock() {
-  if (!state.orders.length) return '';
-  return `<div class="card" style="margin-top:14px"><h2>Заказы демо</h2>
-    ${state.orders.slice(0, 5).map(o => `<div class="order">
-      <div class="st st-${o.status}">${esc(ST[o.status] ?? o.status)} · ${esc(catalog.customers.get(o.customerId)?.name ?? o.customerId)}</div>
-      <div>Цены зафиксированы ${esc(fd(o.fixedAt))}: <b>${rub(o.total)}</b> · позиций: ${o.lines.length}</div>
-      <div class="muted">${esc(o.reason)}</div>
-    </div>`).join('')}</div>`;
+function verdictText(verdict) {
+  const n = verdict.failing.length;
+  let text = verdict.blocked
+    ? `${n} ${n === 1 ? 'макет не прошёл' : 'макета не прошли'} проверку — оформление с ${n === 1 ? 'ним' : 'ними'} запрещено`
+    : verdict.attached > 0 ? `Макеты: ${verdict.attached} ${verdict.attached === 1 ? 'прошёл' : 'прошли'} проверку — оформление разрешено` : 'Макетов нет — строки проверит технолог';
+  if (verdict.detached > 0) text += ` · ${verdict.detached} ${verdict.detached === 1 ? 'макет снят' : 'макета сняты'} (корзина без макета)`;
+  if (verdict.iteration > 1) text += ` · попытка ${verdict.iteration}`;
+  if (verdict.blocked) text += ' — нажмите «Запустить заказ», чтобы выбрать вариант.';
+  return text;
 }
 
-// ---- маршрутизация и отрисовка ----
-const ui = { q: '', cat: '', pqty: 1 };
-function route() {
-  const h = location.hash || '#/';
-  const m = h.match(/^#\/p\/(.+)$/);
-  // ui.pqty не трогаем: маршрут не меняет введённое количество (сброс — только hashchange)
-  if (m) return () => viewProduct(decodeURIComponent(m[1]));
-  if (h === '#/cart') return viewCart;
-  return viewCatalog;
-}
-function render() {
-  hideSugg();
-  (route())();       // сначала вид: select'ы вида (cust2, дата) должны существовать
-  renderHead();      // затем шапка — она же заполняет select клиента в корзине
-}
-function renderHead() {
-  const count = state.lines.length;
-  $('cartn').textContent = String(state.lines.reduce((s, l) => s + l.qty, 0));
-  $('cartbtn').title = count ? `В корзине ${count} поз. — перейти` : 'Корзина пуста';
-  for (const sel of [$('cust'), document.getElementById('cust2')]) {
-    if (!sel) continue;
-    if (!sel.options.length) sel.innerHTML = DATA.customers.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
-    sel.value = state.customerId;
+function renderCart() {
+  renderHead({ title: 'Корзина' + (cart.length > 0 ? ' (' + cart.length + ' поз.)' : ''), back: '#/', backLabel: '← В каталог' });
+  if (!cart.length) {
+    $('view').innerHTML = cp.order ? `<div style="padding:32px 0">${orderResult(cp.order)}</div>`
+      : '<div class="empty"><p>Корзина пуста</p><p><a href="#/">Перейти в каталог</a></p></div>';
+    return;
+  }
+  const priced = api.priceLines(customerId, cart.map(i => ({ sku: i.product_id, qty: i.quantity })));
+  const goodsTotal = priced ? priced.total : 0;
+  const printTotal = cart.reduce((s, i) => s + (Number(i.print_total) || 0), 0);
+  const totalAmount = goodsTotal + printTotal;
+  const savings = priced ? priced.savings : 0;
+  const warnings = priced ? priced.warnings : [];
+  const missingPreset = cart.some(item => !presetOf(item));
+  const canCheckout = Boolean(customerId && priced && !cp.busy && !missingPreset);
+  const verdictHtml = cp.verdict ? `<div class="verdictbox${cp.verdict.blocked ? ' bad' : ''}" role="status">${esc(verdictText(cp.verdict))}</div>` : '';
+  $('view').innerHTML = `<div class="cols">
+    <div>
+      ${cart.map((item, index) => lineCard(item, PRICED_LINE.pricedLineAt(priced, index, item))).join('')}
+      <p style="margin-top:12px"><button class="linkbtn" id="clearCart">Очистить корзину</button></p>
+    </div>
+    <aside class="sidebar">
+      <h2>Ваш заказ</h2>
+      <div class="sum">
+        <div class="kv"><span>Позиций:</span><b style="color:var(--ink)">${cart.length}</b></div>
+        <div class="kv"><span>Всего изделий:</span><b style="color:var(--ink)">${cart.reduce((s, i) => s + (Number(i.quantity) || 0), 0)} шт.</b></div>
+        <div class="kv"><span>Товары:</span><b style="color:var(--ink)">${fmt(goodsTotal)} ₽</b></div>
+        <div class="kv"><span>Нанесение:</span><b style="color:var(--ink)">${fmt(printTotal)} ₽</b></div>
+        ${savings > 0 ? `<div class="kv"><span class="oktext">Выгода клиента:</span><b class="oktext">−${fmt(savings)} ₽</b></div>` : ''}
+        ${warnings.map(w => `<div class="warnbox">${esc(w)}</div>`).join('')}
+        ${!customerId ? '<p class="notice">Выберите клиента в шапке — договор и акции применяются к ценам.</p>' : ''}
+        ${verdictHtml}
+        ${missingPreset ? '<p class="errbox">В корзине есть строка с недоступной технологией — выберите другую в строке.</p>' : ''}
+        <div class="grand"><span>Итого:</span><b>${fmt(totalAmount)} ₽</b></div>
+      </div>
+      <button class="primary" id="checkout"${canCheckout ? '' : ' disabled'}>${cp.busy ? 'Оформляем…' : 'Запустить заказ'}</button>
+      ${cp.savedNotice ? `<div style="margin-top:14px" role="status"><p style="margin:0;font-weight:600">Корзина сохранена без макета</p>
+        <p class="muted small">Макеты с несоответствиями сняты со строк; отчёты — в строках, чтобы было видно, что исправить. Загрузите исправленный PDF — проверка запустится заново.</p></div>` : ''}
+      ${cp.launchError ? `<p class="errbox" style="margin-top:12px" role="alert">${esc(cp.launchError)}</p>` : ''}
+      <p class="muted small" style="text-align:center;margin-top:14px">Строки без макета проверит технолог «Проект 111».</p>
+    </aside>
+  </div>
+  ${cp.blocked ? blockedDialog(cart) : ''}`;
+  if (cp.blocked) {
+    const dlg = $('blockedDlg');
+    // Esc закрывает диалог — состояние блокировки гасим вместе с ним
+    dlg.addEventListener('cancel', () => { cp.blocked = null; cp.dialogError = null; cp.agreed = false; });
+    dlg.showModal();
   }
 }
-window.addEventListener('hashchange', () => { ui.pqty = 1; render(); });
-// карточка товара — role=link: Enter открывает её, как клик
-document.addEventListener('keydown', e => {
-  if (e.key !== 'Enter') return;
-  const card = e.target.closest?.('.pcard[data-go]');
-  if (card && e.target.closest('[data-add]') === null) location.hash = '#/p/' + card.dataset.go;
+
+// Макеты с несоответствиями: выбор из двух вариантов
+function blockedDialog(cart) {
+  const { verdict, terms } = cp.blocked;
+  const productOf = lineId => cart.find(i => i.cartItemId === lineId)?.product_name ?? 'Товар';
+  return `<dialog class="dlg" id="blockedDlg" aria-labelledby="blocked-title"><div class="inner">
+    <h2 id="blocked-title">Макеты не прошли проверку</h2>
+    <p class="muted">Заказ не оформлен: модуль проверки запретил оформление с макетами, где есть несоответствия техническим требованиям. Выберите, как поступить.</p>
+    ${verdict.failing.map(f => `<div class="errbox" style="margin-top:12px;padding:12px 14px">
+      <p style="margin:0"><b style="color:var(--ink)">${esc(productOf(f.lineId))}</b> <span class="muted">— ${esc(f.presetName)} · ${esc(f.fileName)}</span></p>
+      ${issueList(f.issues, true)}</div>`).join('')}
+    <div class="opts">
+      <section class="opt">
+        <b>Сохранить корзину без макета</b>
+        <p class="muted">Макеты с несоответствиями снимутся со строк, корзина останется на месте — она будет ждать в личном кабинете. Исправьте макет и запустите проверку снова: сценарий повторится целиком.</p>
+        <button class="secondary" id="saveWithout" style="margin-top:auto"${cp.busy ? ' disabled' : ''}>${cp.busy ? 'Сохраняем…' : 'Сохранить корзину без макета'}</button>
+      </section>
+      <section class="opt${cp.agreed ? ' on' : ''}">
+        <b>Оформить заказ с доработкой макета</b>
+        <p class="muted">Заказ оформится с макетами как есть. Дизайнеры поставщика исправят перечисленные несоответствия и пришлют макет на утверждение.</p>
+        <div class="terms">${esc(terms.text)}</div>
+        <label class="consent"><input type="checkbox" id="consent"${cp.agreed ? ' checked' : ''}><span>Оформляю заказ с доработкой макета и соглашаюсь с условиями доработки</span></label>
+        <button class="primary" id="orderRevision"${cp.agreed && !cp.busy ? '' : ' disabled'} style="margin-top:auto">${cp.busy ? 'Оформляем…' : 'Оформить заказ с доработкой'}</button>
+        ${!cp.agreed ? '<p class="muted small">Согласие с условиями доработки обязательно — без него кнопка неактивна.</p>' : ''}
+      </section>
+    </div>
+    ${cp.dialogError ? `<p class="errbox" style="margin-top:12px" role="alert">${esc(cp.dialogError)}</p>` : ''}
+    <button class="linkbtn" id="closeBlocked" style="display:block;margin:14px auto 0">Вернуться в корзину</button>
+  </div></dialog>`;
+}
+
+// Слой нанесения строки заказа: макет и отчёт на момент оформления
+const imprintForOrder = im => ({ presetId: im.presetId, presetName: byId.get(im.presetId)?.preset.name ?? im.presetId, layoutId: im.layoutId, fileName: im.fileName, source: im.source, needsRevision: im.needsRevision, report: im.check });
+const siteLinesOf = () => cart.map(i => ({ sku: skuById.get(String(i.product_id)) ?? i.product_id, qty: i.quantity, lineId: i.cartItemId, presetId: presetOf(i)?.id ?? null }));
+
+// Разрешение модуля на оформление: сверяем состав со сценарием, просим resolve и —
+// если клиент выбрал доработку — записываем его решение с согласием (layout-routes.js permitFor)
+function permitFor({ layoutDecision, termsVersion }) {
+  const scenarioId = cp.scenario.id;
+  const siteLines = siteLinesOf();
+  if (layoutDecision !== undefined && layoutDecision !== 'order-with-revision') throw new Error('layoutDecision: order-with-revision или не задан');
+  if (!siteLines.some(l => l.lineId && l.presetId)) throw new Error('Для оформления с макетами каждой строке корзины нужны lineId и presetId');
+  const lines = siteLines.filter(l => l.lineId && l.presetId).map(l => ({ lineId: l.lineId, presetId: l.presetId }));
+  apply(mod.openScenario({ cartId, customerId, lines }));
+  if (cp.scenario.id !== scenarioId) throw new Error('Сценарий макетов относится к другой корзине — обновите страницу');
+  const resolved = mod.resolve();
+  if (resolved.allowed || layoutDecision !== 'order-with-revision') return resolved;
+  const decided = mod.decide('order-with-revision', termsVersion);
+  return { ...decided, allowed: Boolean(decided.permitToken) };
+}
+
+// Запуск заказа (POST /api/order/launch): условия оплаты проверяет движок, цены фиксируются
+function launch(extra) {
+  const siteLines = siteLinesOf();
+  let permit = null;
+  if (cp.scenario) {
+    permit = permitFor(extra);
+    if (!permit.allowed) {
+      apply(permit);
+      cp.blocked = { verdict: permit.verdict, terms: permit.terms };
+      return null;
+    }
+  }
+  const order = launchOrder(catalog, customerId, siteLines.map(({ sku, qty }) => ({ sku, qty })), today());
+  if (order.status === 'blocked_credit_limit') throw new Error(order.reason);
+  // Сценарий закрывается номером заказа: макеты с отчётами уходят в заказ, разрешение гасится.
+  const max = shop.orders.reduce((m, o) => Math.max(m, Number(String(o.id).split('-')[1]) || 0), 1000);
+  const id = 'ORD-' + (max + 1);
+  const done = permit ? mod.complete(permit.permitToken, id) : null;
+  const imprints = new Map((done?.imprints ?? []).map(im => [im.lineId, im]));
+  const persisted = {
+    ...order, id,
+    needsLayoutRevision: done ? done.mode === 'revision' : false,
+    revisionAgreement: done?.agreement ?? null,
+    lines: order.lines.map((line, i) => {
+      const im = siteLines[i].lineId ? imprints.get(siteLines[i].lineId) : null;
+      return im ? { ...line, imprint: imprintForOrder(im) } : line;
+    }),
+  };
+  shop.orders.push(persisted); saveShop();
+  return persisted;
+}
+const finishOrder = data => {
+  cp.order = data; cp.blocked = null; cp.savedNotice = null; cp.agreed = false;
+  clearCart(); syncScenario();
+  window.scrollTo({ top: 0 });
+};
+async function run(fn) {
+  cp.busy = true; renderCart();
+  try { await fn(); } catch (e) { cp.launchError = e.message; }
+  finally { cp.busy = false; renderCart(); }
+}
+const checkout = () => run(async () => { cp.launchError = null; cp.order = null; const data = launch({}); if (data) finishOrder(data); });
+const saveWithoutLayout = () => run(async () => {
+  cp.dialogError = null;
+  try {
+    const data = mod.decide('save-without-layout');
+    let savedCart = null;
+    if (cart.length) {
+      const max = shop.savedCarts.reduce((m, c) => Math.max(m, Number(String(c.id).split('-')[1]) || 0), 1000);
+      savedCart = { id: 'CRT-' + (max + 1), scenarioId: shop.scenario.id, cartId, customerId, iteration: data.scenario.iteration, lines: cart };
+      shop.savedCarts.push(savedCart); saveShop();
+    }
+    cp.blocked = null; cp.agreed = false; apply(data);
+    cp.savedNotice = { id: savedCart?.id ?? null, detached: data.verdict?.detached ?? 0 };
+  } catch (e) { cp.dialogError = e.message; }
 });
+const orderWithRevision = () => run(async () => {
+  cp.dialogError = null;
+  try {
+    const data = launch({ layoutDecision: 'order-with-revision', termsVersion: cp.blocked.terms.version });
+    if (!data) cp.dialogError = 'Состав корзины или макеты изменились — посмотрите список несоответствий заново.';
+    else finishOrder(data);
+  } catch (e) { cp.dialogError = e.message; }
+});
+
+// Смена технологии в строке: пресет — из каталога модуля, цена нанесения — из правил калькулятора
+async function changePreset(cartItemId, presetId) {
+  const item = cart.find(i => i.cartItemId === cartItemId);
+  const next = byId.get(presetId);
+  const method = next?.preset.prototypeMethod ?? null;
+  cp.lineBusy.add(cartItemId); cp.lineErrors.delete(cartItemId); renderCart();
+  try {
+    const calc = method ? api.calculateImprint({ productId: item.product_id, method, quantity: item.quantity, colors: Number(item.colors) || 1 }) : null;
+    updateItem(cartItemId, {
+      presetId, print_method_code: method, print_method_name: next?.preset.name ?? presetId,
+      print_price_per_unit: calc ? calc.price_per_unit : 0, setup_fee: calc ? calc.setup_fee : 0,
+      print_total: calc ? Number(calc.total_price) || 0 : 0, production_days: calc ? calc.production_days : 0,
+    });
+  } catch (e) { cp.lineErrors.set(cartItemId, e.message); }
+  finally { cp.lineBusy.delete(cartItemId); syncScenario(); renderCart(); }
+}
+async function upload(cartItemId, file) {
+  if (!file) return;
+  if (file.size > MAX_PDF) { cp.lineErrors.set(cartItemId, 'Файл больше 25 МБ'); renderCart(); return; }
+  cp.lineBusy.add(cartItemId); cp.lineErrors.delete(cartItemId); renderCart();
+  try {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    apply(await mod.attach(cartItemId, { bytes, fileName: file.name }));
+    cp.savedNotice = null;
+  } catch (e) { cp.lineErrors.set(cartItemId, e.message); }
+  finally { cp.lineBusy.delete(cartItemId); renderCart(); }
+}
+async function recheck(cartItemId) {
+  cp.lineBusy.add(cartItemId); cp.lineErrors.delete(cartItemId); renderCart();
+  try { apply(await mod.recheck(cartItemId)); cp.savedNotice = null; }
+  catch (e) { cp.lineErrors.set(cartItemId, e.message); }
+  finally { cp.lineBusy.delete(cartItemId); renderCart(); }
+}
+
+// ---- маршрутизация: #/ → /, #/search?q= → /search, #/catalog/<группа> → /catalog/[category], ----
+// ---- #/product/<id> → /product/[id], #/cart → /cart -----------------------------------------------
+function route() {
+  const h = location.hash || '#/';
+  let m;
+  if ((m = h.match(/^#\/search\?q=(.+)$/))) return () => viewSearch(decodeURIComponent(m[1].replace(/\+/g, ' ')));
+  if ((m = h.match(/^#\/catalog\/(.+)$/))) return () => viewCategory(decodeURIComponent(m[1]));
+  if ((m = h.match(/^#\/product\/([^/?]+)$/))) return () => viewProduct(decodeURIComponent(m[1]));
+  if (h === '#/cart') { syncScenario(); return renderCart; }
+  return viewHome;
+}
+function render() {
+  justAdded.clear();
+  // Итог заказа живёт, пока покупатель в корзине: ушёл и вернулся — корзина пуста (как в pages/cart.js)
+  if (!(location.hash || '#/').startsWith('#/cart')) { cp.order = null; cp.blocked = null; cp.savedNotice = null; }
+  route()();
+}
+window.addEventListener('hashchange', render);
 
 // ---- события ----
-$('q').addEventListener('input', e => { ui.q = e.target.value.trim(); renderSugg(); if (!location.hash || location.hash === '#/') viewCatalog(); });
-$('q').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === 'Escape') hideSugg(); });
+$('cust').addEventListener('change', e => {
+  customerId = e.target.value || null;
+  if (customerId) write(CUST_KEY, customerId); else localStorage.removeItem(CUST_KEY);
+  render();
+});
 document.addEventListener('click', e => {
-  if (!e.target.closest('.search')) hideSugg();
-  // кнопка «В корзину» живёт внутри карточки data-go — проверяем её раньше перехода
   const add = e.target.closest('[data-add]');
-  if (add) { addToCart(add.dataset.add, 1); return; }
-  const sg = e.target.closest('[data-go]');
-  if (sg) { $('q').value = ''; ui.q = ''; hideSugg(); location.hash = '#/p/' + sg.dataset.go; return; }
-  const cat = e.target.closest('[data-cat]');
-  if (cat) { ui.cat = cat.dataset.cat; if (location.hash && location.hash !== '#/') location.hash = '#/'; else viewCatalog(); return; }
-  const cl = e.target.closest('[data-cat-link]');
-  if (cl) { ui.cat = cl.dataset.catLink; location.hash = '#/'; return; }
-  const addq = e.target.closest('[data-addqty]');
-  if (addq) { addToCart(addq.dataset.addqty, Math.max(1, Math.round(Number($('pqty')?.value) || 1))); return; }
-  const del = e.target.closest('[data-del]');
-  if (del) { state.lines.splice(+del.dataset.del, 1); save(); render(); return; }
-  const setq = e.target.closest('[data-setqty]');
-  if (setq) { state.lines[+setq.dataset.setqty].qty = +setq.dataset.q; save(); render(); return; }
+  if (add) { quickAdd(Number(add.dataset.add), add); return; }
+  if (e.target.closest('#clearCart')) { clearCart(); syncScenario(); cp.order = null; cp.savedNotice = null; renderCart(); return; }
+  const rm = e.target.closest('[data-remove]');
+  if (rm) { removeFromCart(rm.dataset.remove); cp.lineErrors.delete(rm.dataset.remove); syncScenario(); renderCart(); return; }
+  const rml = e.target.closest('[data-remove-layout]');
+  if (rml) { apply(mod.remove(rml.dataset.removeLayout)); cp.savedNotice = null; renderCart(); return; }
+  const rc = e.target.closest('[data-recheck]');
+  if (rc) { recheck(rc.dataset.recheck); return; }
+  if (e.target.closest('#checkout')) { checkout(); return; }
+  if (e.target.closest('#saveWithout')) { saveWithoutLayout(); return; }
+  if (e.target.closest('#orderRevision')) { orderWithRevision(); return; }
+  if (e.target.closest('#closeBlocked')) { cp.blocked = null; cp.dialogError = null; cp.agreed = false; renderCart(); }
 });
 document.addEventListener('change', e => {
-  const t = e.target;
-  if (t.id === 'cust' || t.id === 'cust2') { state.customerId = t.value; save(); render(); }
-  if (t.id === 'date2' && t.value) { state.date = t.value; save(); render(); }
-  if (t.dataset.qty != null) { state.lines[+t.dataset.qty].qty = Math.max(1, Math.round(Number(t.value) || 1)); save(); render(); }
-  if (t.id === 'debt') { state.debt = Math.max(0, Number(t.value) || 0); }
+  const sel = e.target.closest('[data-preset-line]');
+  if (sel) { changePreset(sel.dataset.presetLine, sel.value); return; }
+  const file = e.target.closest('[data-upload]');
+  if (file) { const f = file.files?.[0]; file.value = ''; upload(file.dataset.upload, f); return; }
+  if (e.target.closest('#consent')) { cp.agreed = e.target.checked; renderCart(); return; }
+  if (e.target.closest('#method')) { pv.method = e.target.value; viewProduct(pv.id); return; }
 });
-// пересчёт цены в карточке — на каждое изменение количества, без перерисовки вида
 document.addEventListener('input', e => {
-  if (e.target.id !== 'pqty') return;
-  ui.pqty = Number(e.target.value) || 1;
-  const sku = (location.hash.match(/^#\/p\/(.+)$/) || [])[1];
-  if (!sku) return;
-  const l = priceOne(decodeURIComponent(sku), Math.max(1, Math.round(ui.pqty)));
-  const sum = document.getElementById('psum');
-  if (sum) sum.textContent = rub(l.total);
-  const btn = document.querySelector('[data-addqty]');
-  if (btn) btn.textContent = btn.textContent.replace(/Добавить ещё.*/, `Добавить ещё ${Math.max(1, Math.round(ui.pqty))} шт.`);
+  if (e.target.closest('#qty')) {
+    pv.qty = e.target.value;
+    const product = api.fetchProduct(pv.id);
+    if (product) { renderYourPrice(product); renderCalc(product); }
+  }
 });
-document.addEventListener('click', e => {
-  if (e.target.id !== 'checkout') return;
-  if (!state.lines.length) return;
-  const o = launchOrder(catalog, state.customerId, state.lines, state.date, { outstandingDebt: state.debt });
-  state.orders.unshift(o);
-  state.lines = [];
-  save(); render();
+document.addEventListener('change', e => {
+  if (e.target.closest('#colors')) { pv.colors = parseInt(e.target.value) || 1; const product = api.fetchProduct(pv.id); if (product) renderCalc(product); }
 });
 
-renderHead();
 render();
 }
 </script>

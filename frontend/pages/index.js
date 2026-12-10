@@ -2,8 +2,12 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
 import Header from '../components/Header';
+import Monogram from '../components/Monogram';
 import { fetchCategories, fetchAutocomplete } from '../lib/api';
 
+// Стартовая страница — каталог по товарным группам и поиск: подсказки и результаты ищет
+// Elasticsearch (без него — поиск по подстроке на бэкенде), товарная группа ведёт на товары.
+// Статичный двойник этой страницы и её вида — web/catalog.html (#/).
 export default function Home() {
   const router = useRouter();
   const [categories, setCategories] = useState([]);
@@ -62,54 +66,54 @@ export default function Home() {
       />
 
       <main className="max-w-7xl mx-auto px-4 py-8">
-        <form onSubmit={handleSearch} className="mb-8 relative">
-          <div className="flex gap-3">
-            <div className="flex-1 relative">
-              <input
-                type="text"
-                value={query}
-                onChange={handleQueryChange}
-                onFocus={() => { if (suggestions.length > 0) setShowSuggestions(true); }}
-                onBlur={() => setTimeout(() => setShowSuggestions(false), 200)}
-                placeholder="Поиск: термокружка, ежедневник, Parker..."
-                className="w-full px-4 py-3 text-base border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
-              />
+        <form onSubmit={handleSearch} className="flex gap-2.5 items-stretch mb-7">
+          <div className="flex-1 relative">
+            <input
+              type="text"
+              value={query}
+              onChange={handleQueryChange}
+              onFocus={() => { if (suggestions.length > 0) setShowSuggestions(true); }}
+              onBlur={() => setTimeout(() => setShowSuggestions(false), 200)}
+              placeholder="Поиск: термокружка, ежедневник, Parker..."
+              aria-label="Поиск по каталогу"
+              className="w-full px-4 py-2 text-base border border-line rounded-lg bg-bg text-ink min-h-[40px] focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent"
+            />
 
-              {showSuggestions && suggestions.length > 0 && (
-                <div className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-64 overflow-y-auto">
-                  {suggestions.map((suggestion, index) => (
-                    <div
-                      key={index}
-                      onMouseDown={() => handleSuggestionClick(suggestion)}
-                      className="px-4 py-3 hover:bg-gray-100 cursor-pointer border-b border-gray-100 last:border-b-0"
-                    >
-                      <div className="font-medium text-gray-900">{suggestion.name}</div>
-                      <div className="text-sm text-gray-500">{suggestion.brand} · {suggestion.category}</div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <button type="submit" className="px-6 py-3 bg-primary text-white font-medium rounded-lg hover:bg-[var(--palette-primary-hover)] transition-colors">
-              Найти
-            </button>
+            {showSuggestions && suggestions.length > 0 && (
+              <div className="absolute z-10 w-full mt-1.5 bg-panel border border-line rounded-[10px] shadow-lg overflow-hidden">
+                {suggestions.map((suggestion, index) => (
+                  <div
+                    key={index}
+                    onMouseDown={() => handleSuggestionClick(suggestion)}
+                    className="px-3.5 py-2 hover:bg-track cursor-pointer border-b border-line last:border-b-0"
+                  >
+                    <div className="font-medium text-ink">{suggestion.name}</div>
+                    <div className="text-[13px] text-muted">{suggestion.brand} · {suggestion.category}</div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
+
+          <button type="submit" className="px-6 py-3 bg-primary text-on-accent font-semibold rounded-lg hover:bg-[var(--palette-primary-hover)] transition-colors">
+            Найти
+          </button>
         </form>
 
         <section>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">Категории</h2>
+          <h2 className="text-xl font-display font-bold text-ink mb-3">Категории</h2>
           {loading ? (
-            <p className="text-gray-600">Загрузка...</p>
+            <p className="text-muted">Загрузка...</p>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5">
               {categories.map(cat => (
                 <Link
                   key={cat}
                   href={'/catalog/' + encodeURIComponent(cat)}
-                  className="block p-6 bg-white rounded-lg shadow-sm hover:shadow-md transition-shadow border border-gray-200"
+                  className="flex items-center gap-3 p-[18px] bg-panel rounded-2xl border border-line transition-colors hover:border-accent"
                 >
-                  <h3 className="text-lg font-medium text-gray-900 text-center">{cat}</h3>
+                  <Monogram name={cat} tone="accent" className="w-[52px] h-[52px] rounded-xl" />
+                  <span className="font-bold text-ink">{cat}</span>
                 </Link>
               ))}
             </div>
@@ -117,8 +121,8 @@ export default function Home() {
         </section>
       </main>
 
-      <footer className="bg-white border-t border-gray-200 mt-12">
-        <div className="max-w-7xl mx-auto px-4 py-6 text-center text-gray-600 text-sm">
+      <footer className="border-t border-line mt-12">
+        <div className="max-w-7xl mx-auto px-4 py-6 text-center text-muted text-sm">
           Песочница архитектуры gifts.ru · 2026
         </div>
       </footer>

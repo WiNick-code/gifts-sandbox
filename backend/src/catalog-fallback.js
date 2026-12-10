@@ -34,8 +34,13 @@ function toRows(products, idBySku) {
   return rows.sort((a, b) => (a.id ?? 0) - (b.id ?? 0));
 }
 
+// Порядок товарных групп — один и тот же у всех источников: сортировка БД зависит от collation
+// сервера (на macOS она лингвистическая, в Alpine — побайтовая), поэтому список из БД
+// сервер сортирует этим же сравнением (server.js, /api/categories).
+const byName = (a, b) => a.localeCompare(b, 'ru');
+
 const listCategories = (rows) =>
-  [...new Set(rows.map((r) => r.category).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ru'));
+  [...new Set(rows.map((r) => r.category).filter(Boolean))].sort(byName);
 
 // Как у запроса к БД: по умолчанию 20 строк, начиная с offset.
 function listProducts(rows, { category, limit, offset } = {}) {
@@ -120,4 +125,4 @@ function autocomplete(rows, q, size = 5) {
   return scored.slice(0, size).map(({ row }) => ({ id: row.id, name: row.name, category: row.category, brand: row.brand }));
 }
 
-module.exports = { toRows, listCategories, listProducts, productById, search, autocomplete };
+module.exports = { toRows, byName, listCategories, listProducts, productById, search, autocomplete };

@@ -29,6 +29,8 @@ test('категории: уникальные и по алфавиту; спи�
   assert.equal(new Set(categories).size, categories.length);
   assert.deepEqual([...categories].sort((a, b) => a.localeCompare(b, 'ru')), categories);
   assert.ok(categories.includes('Посуда'));
+  // тот же порядок даёт и список из БД: сервер сортирует его этим сравнением (/api/categories)
+  assert.deepEqual([...categories].reverse().sort(fallback.byName), categories);
   const dishes: any[] = fallback.listProducts(rows, { category: 'Посуда' });
   assert.ok(dishes.length > 0 && dishes.every((r) => r.category === 'Посуда'));
   assert.equal(fallback.listProducts(rows).length, 20, 'по умолчанию 20 строк — как у запроса к БД');

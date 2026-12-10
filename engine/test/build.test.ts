@@ -109,16 +109,38 @@ test('админка пресетов собирается: реестр пар�
   assert.ok(html.includes('data-palette-toggle'));
 });
 
-test('каталог с корзиной собирается: движок, данные прототипа и условия встроены', () => {
+test('каталог-зеркало собирается: серверные блоки и маршруты прототипа встроены, меток не осталось', () => {
   const html = buildPage('catalog.html');
   assert.ok(html.startsWith('<!DOCTYPE html>'));
   assert.equal(/\/\*__[A-Z]+__\*\//.test(html), false, 'меток сборки не осталось');
-  assert.ok(html.includes('function priceCart') && html.includes('function launchOrder'), 'движок цен встроен');
+  // цены и запуск заказа — ядро движка, как на бэкенде
+  assert.ok(html.includes('function priceCart') && html.includes('function launchOrder'), 'ядро движка встроено');
+  // макеты и сценарий корзины — ядро проверки с автоматом сценария, как в модуле
+  for (const fn of ['function analyzePdf', 'function checkLayout', 'function createScenario', 'function scenarioVerdict']) {
+    assert.ok(html.includes(fn), `нет ${fn}`);
+  }
+  // каталог, поиск и подсказки — код самого бэкенда (backend/src/catalog-fallback.js)
+  assert.ok(
+    html.includes('function autocomplete') && html.includes('function markAll') &&
+      html.includes('const WEIGHTS = { name: 3, brand: 2, category: 1, description: 1 };'),
+    'код каталога и поиска бэкенда не встроен',
+  );
+  // цена нанесения — правила калькулятора (с main.py их сверяет imprint-rules.test.ts)
+  assert.ok(html.includes('const PRINTING_RULES') && html.includes('function calculateImprintLocal'), 'правила цены нанесения не встроены');
+  // расценка строки корзины — по месту (frontend/lib/priced-line.js; саму функцию проверяет priced-line.test.ts)
+  assert.ok(html.includes('function pricedLineAt') && html.includes('PRICED_LINE.pricedLineAt('), 'расценка строки корзины не встроена');
+  // данные прототипа, каталог технологий и условия доработки — из кода модуля
   assert.ok(html.includes('Ежедневник кожаный'), 'товары прототипа встроены');
   assert.ok(html.includes('ООО «Альянс Трейд»'), 'клиенты прототипа встроены');
   assert.ok(html.includes('proto-dishes-10') && html.includes('c100-base-5'), 'условия rules-prototype встроены');
-  assert.ok(html.includes('Поиск: ежедневник'), 'поиск по каталогу на месте');
-  assert.ok(html.includes('В корзину') && html.includes('Оформить заказ'), 'путь покупателя на месте');
+  assert.ok(html.includes('Шелкография, 1 цвет'), 'каталог технологий встроен');
+  assert.ok(html.includes('1. Заказ оформляется с макетом в том виде, в каком он загружен'), 'условия доработки не встроены');
+  // маршруты — как у серверного прототипа: /, /search, /catalog/[category], /product/[id], /cart
+  for (const route of ['^#\\/search\\?q=', '^#\\/catalog\\/', '^#\\/product\\/', "h === '#/cart'"]) {
+    assert.ok(html.includes(route), `нет маршрута ${route}`);
+  }
+  assert.ok(html.includes('Расчет нанесения логотипа') && html.includes('Добавить в корзину'), 'карточка товара на месте');
+  assert.ok(html.includes('Запустить заказ') && html.includes('Сохранить корзину без макета'), 'корзина и выбор из двух вариантов на месте');
   assert.ok(html.includes('data-palette-toggle'));
 });
 

@@ -21,6 +21,8 @@ const { makeOrderStore } = require('./orders.js');
 const { makeLayoutRoutes } = require('./layout-routes.js');
 // Товары, категории и поиск без внешних сервисов — по каталогу движка.
 const catalogFallback = require('./catalog-fallback.js');
+// Индекс Elasticsearch: при старте сервер сам создаёт и заполняет его товарами каталога.
+const { SEARCH_INDEX, ensureSearchIndex } = require('./search-index.js');
 
 // Корень репозитория: локально — два уровня вверх, в Docker — маунт через GIFTS_ROOT.
 // GIFTS_DATA_ROOT — где хранить runtime-данные (заказы, библиотека «Мои макеты»): по умолчанию
@@ -161,21 +163,25 @@ app.get('/api/products/:id', cache, async (req, res) => {
   }
 });
 
-// API: Поиск через Elasticsearch (с поддержкой подстрок)
+// API: Поиск через Elasticsearch (с поддержкой подстрок).
+// Если Elasticsearch не настроен или не ответил (ещё поднимается, нет индекса) — поиск
+// по подстроке по каталогу в памяти: тем же кодом, что встроен в статичную демо-страницу.
 app.get('/api/search', async (req, res) => {
-  // Без Elasticsearch — поиск по подстроке по каталогу в памяти.
-  if (!esClient) return res.json(catalogFallback.search(catalogRows(), String(req.query.q ?? '')));
+  const q = String(req.query.q ?? '');
+  const inMemory = (why) => {
+    if (why) console.error('Search falls back to in-memory catalog:', why.message || why);
+    res.json({ ...catalogFallback.search(catalogRows(), q), source: 'memory' });
+  };
+  if (!esClient) return inMemory();
   try {
-    const { q } = req.query;
-    
     if (!q) {
       return res.json({ results: [], total: 0 });
     }
-    
+
     const queryLower = q.toLowerCase();
-    
+
     const result = await esClient.search({
-      index: 'products',
+      index: SEARCH_INDEX,
       query: {
         bool: {
           should: [
@@ -256,11 +262,11 @@ app.get('/api/search', async (req, res) => {
         price: hit._source.price,
         highlight: hit.highlight || {}
       })),
-      total: result.hits.total.value
+      total: result.hits.total.value,
+      source: 'elasticsearch'
     });
   } catch (err) {
-    console.error('Search error details:', err.message);
-    res.status(500).json({ error: 'Search error' });
+    inMemory(err);
   }
 });
 
@@ -268,10 +274,11 @@ app.get('/api/search', async (req, res) => {
 app.get('/api/categories', cache, async (req, res) => {
   if (engine.source !== 'database') return res.json(catalogFallback.listCategories(catalogRows()));
   try {
-    const result = await pool.query('SELECT DISTINCT category FROM products ORDER BY category');
-    
-    // Преобразуем в массив строк ДО кеширования
-    const categories = result.rows.map(row => row.category);
+    const result = await pool.query('SELECT DISTINCT category FROM products');
+
+    // Сортируем здесь, а не в SQL: порядок групп — как у каталога в памяти и на статичной
+    // странице, какой бы ни была сортировка самой БД (collation сервера бывает разный)
+    const categories = result.rows.map(row => row.category).filter(Boolean).sort(catalogFallback.byName);
     
     // Кешируем уже преобразованный массив строк
     await cachePut(req.originalUrl, 3600, categories);
@@ -345,20 +352,22 @@ app.post('/api/promos/:id/state', async (req, res) => {
   res.json({ id: req.params.id, enabled });
 });
 
-// API: Автодополнение поиска (ИСПРАВЛЕННАЯ ВЕРСИЯ)
+// API: Автодополнение поиска
 app.get('/api/autocomplete', async (req, res) => {
-  const { q } = req.query;
-  // Без Elasticsearch — подсказки по каталогу в памяти.
-  if (!esClient) return res.json(catalogFallback.autocomplete(catalogRows(), String(q ?? '')));
+  const q = String(req.query.q ?? '');
+  // Без Elasticsearch — подсказки по каталогу в памяти; им же отвечаем, если он не смог.
+  const inMemory = (why) => {
+    if (why) console.error('Autocomplete falls back to in-memory catalog:', why.message || why);
+    res.json(catalogFallback.autocomplete(catalogRows(), q));
+  };
+  if (!esClient) return inMemory();
   try {
-    const { q } = req.query;
-    
     if (!q || q.length < 2) {
       return res.json([]);
     }
-    
+
     const result = await esClient.search({
-      index: 'products',
+      index: SEARCH_INDEX,
       size: 5, // Возвращаем только 5 лучших подсказок
       _source: ['name', 'category', 'brand'],
       query: {
@@ -381,8 +390,7 @@ app.get('/api/autocomplete', async (req, res) => {
     
     res.json(suggestions);
   } catch (err) {
-    console.error('Autocomplete error details:', err.message);
-    res.status(500).json({ error: 'Autocomplete error' });
+    inMemory(err);
   }
 });
 
@@ -395,6 +403,21 @@ app.listen(PORT, async () => {
     console.log('Каталог движка: источник — ' + engine.source);
   } catch (e) {
     console.log('Каталог движка: БД недоступна (' + e.message + '), работаем на JSON-фолбэке');
+  }
+  // Поиск: если Elasticsearch задан, индекс «products» создаётся и заполняется товарами
+  // каталога сам — руками его в Docker никто не создаёт. Не получилось — не страшно:
+  // поиск и подсказки ответят по каталогу в памяти.
+  try {
+    const index = await ensureSearchIndex(esClient, catalogRows());
+    if (index?.created) {
+      console.log(index.errors
+        ? 'Поиск: индекс создан, но часть товаров загрузилась с ошибками'
+        : 'Поиск: индекс создан, товаров — ' + index.indexed);
+    } else if (index) {
+      console.log('Поиск: индекс уже есть');
+    }
+  } catch (e) {
+    console.log('Поиск: Elasticsearch недоступен (' + e.message + ') — поиск пойдёт по каталогу в памяти');
   }
   // Модуль проверки макетов — внешний: сайт только спрашивает его по HTTP. Без него
   // корзина оформляется без макетов, а страница показывает, что модуль не подключён.

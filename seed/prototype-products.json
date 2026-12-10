@@ -134,7 +134,7 @@
     "name": "Кружка керамическая",
     "category": "Посуда",
     "listPrice": 350,
-    "cost": 228,
+    "cost": 227.5,
     "unit": "шт.",
     "description": "Кружка с логотипом",
     "attributes": {
@@ -420,7 +420,7 @@
     "name": "Антистресс",
     "category": "Корпоративные подарки",
     "listPrice": 250,
-    "cost": 163,
+    "cost": 162.5,
     "unit": "шт.",
     "description": "Мягкий антистресс",
     "attributes": {

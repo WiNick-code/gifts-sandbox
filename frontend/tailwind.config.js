@@ -1,9 +1,11 @@
 /** @type {import('tailwindcss').Config} */
-// Стиль прототипа — дизайн-система демо-страниц песочницы (web/theme.css):
+// Стиль прототипа — дизайн-система статичных страниц песочницы (web/theme.css):
 // utility-классы remap-ятся на роли токенов (--bg/--panel/--ink/--muted/--line/
-// --accent/--ok/--plan/--off/--soft/--contract), поэтому смена палитры
-// (data-palette на <html>) перекрашивает весь прототип целиком.
-// text-white остаётся белым: он используется только поверх акцентных кнопок.
+// --track/--accent/--ok/--plan/--off/--soft/--contract), поэтому смена палитры
+// (data-palette на <html>) и системная светлая/тёмная тема перекрашивают весь прототип.
+// Роли можно брать и напрямую: bg-panel, text-ink, border-line, bg-track, text-muted.
+// text-white остаётся белым: он — только поверх тёмной ленты шапки; текст на акцентных
+// кнопках — text-on-accent (в тёмной теме акцент светлый).
 module.exports = {
   content: [
     './pages/**/*.{js,ts,jsx,tsx}',
@@ -12,10 +14,22 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        // primary — через CSS-переменную палитры: у прототипа те же три гаммы,
-        // что у песочницы (magenta/green/red, см. web/theme.css). default — magenta.
         primary: 'var(--palette-primary)',
         secondary: 'var(--muted)',
+        bg: 'var(--bg)',
+        panel: 'var(--panel)',
+        ink: 'var(--ink)',
+        muted: 'var(--muted)',
+        line: 'var(--line)',
+        track: 'var(--track)',
+        band: 'var(--band)',
+        accent: 'var(--accent)',
+        contract: 'var(--contract)',
+        soft: 'var(--soft)',
+        ok: 'var(--ok)',
+        plan: 'var(--plan)',
+        off: 'var(--off)',
+        'on-accent': 'var(--on-accent)',
         gray: {
           50: 'var(--bg)',
           100: 'var(--track)',
@@ -30,7 +44,9 @@ module.exports = {
         },
         red: {
           50: 'color-mix(in srgb, var(--off) 10%, transparent)',
+          100: 'color-mix(in srgb, var(--off) 10%, transparent)',
           200: 'color-mix(in srgb, var(--off) 25%, transparent)',
+          300: 'color-mix(in srgb, var(--off) 35%, transparent)',
           500: 'var(--off)',
           600: 'var(--off)',
           700: 'var(--off)',
@@ -44,14 +60,22 @@ module.exports = {
         },
         yellow: {
           50: 'color-mix(in srgb, var(--plan) 12%, transparent)',
+          100: 'color-mix(in srgb, var(--plan) 12%, transparent)',
           200: 'color-mix(in srgb, var(--plan) 30%, transparent)',
+          600: 'var(--plan)',
+          700: 'var(--plan)',
+          800: 'var(--plan)',
+        },
+        orange: {
+          50: 'color-mix(in srgb, var(--plan) 12%, transparent)',
+          200: 'color-mix(in srgb, var(--plan) 40%, transparent)',
           700: 'var(--plan)',
           800: 'var(--plan)',
         },
         blue: {
           50: 'color-mix(in srgb, var(--contract) 10%, transparent)',
+          100: 'color-mix(in srgb, var(--contract) 12%, transparent)',
           200: 'color-mix(in srgb, var(--contract) 25%, transparent)',
-          500: 'var(--contract)',
           700: 'var(--contract)',
         },
       },

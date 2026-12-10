@@ -4,6 +4,8 @@ FROM node:22-alpine
 # напрямую (require('...*.ts')), а также require ESM — node:18 это не умеет.
 WORKDIR /app
 
+# Бэкенд — workspace репозитория (npm workspaces), но образ собирается из ./backend
+# отдельно: ставятся только его зависимости по манифесту, без корневого lock-файла.
 COPY package*.json ./
 RUN npm install
 
