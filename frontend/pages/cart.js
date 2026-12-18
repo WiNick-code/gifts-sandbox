@@ -928,6 +928,14 @@ export default function CartPage() {
                   {busy ? 'Оформляем…' : 'Запустить заказ'}
                 </button>
 
+                {/* КП: та же корзина — в черновик коммерческого предложения для клиента покупателя */}
+                <Link
+                  href="/proposals/new"
+                  className="block w-full mt-3 py-3 font-medium rounded-lg text-center border border-gray-300 text-gray-700 hover:border-gray-500 transition-colors"
+                >
+                  Оформить КП
+                </Link>
+
                 {savedNotice && (
                   <div className="mt-4 text-sm space-y-1" role="status">
                     <p className="font-medium text-gray-900">Корзина сохранена без макета</p>

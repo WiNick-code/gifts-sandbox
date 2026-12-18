@@ -1,5 +1,7 @@
 import Head from 'next/head';
 import '../styles/globals.css';
+// экраны коммерческих предложений: правила ограничены обёрткой .kp-app (components/kp)
+import '../styles/kp.css';
 import { CartProvider } from '../context/CartContext';
 import { CustomerProvider } from '../context/CustomerContext';
 

@@ -11,10 +11,12 @@ export default function Header({ title, subtitle, backHref, backLabel = '← Н�
 
   return (
     <header className="bg-[var(--band)] shadow-sm">
-      <div className="max-w-7xl mx-auto px-4 py-6 flex justify-between items-start gap-4">
-        <div>
+      {/* на узком экране заголовок и управление — строками: как шапка демо-страниц (web/, .hd до 820 px) */}
+      <div className="max-w-7xl mx-auto px-4 py-6 flex flex-wrap justify-between items-start gap-4">
+        <div className="flex-1 basis-full lg:basis-0 min-w-0">
           {backHref && (
-            <Link href={backHref} className="text-white/75 hover:text-white hover:underline text-sm">
+            // отступы вокруг — чтобы на телефоне ссылка была зоной касания, а не строкой текста
+            <Link href={backHref} className="inline-block py-1.5 text-white/75 hover:text-white hover:underline text-sm">
               {backLabel}
             </Link>
           )}
@@ -22,7 +24,7 @@ export default function Header({ title, subtitle, backHref, backLabel = '← Н�
           {subtitle && <p className="text-white/70 mt-1">{subtitle}</p>}
         </div>
 
-        <div className="flex items-center gap-3 flex-shrink-0">
+        <div className="flex items-center gap-3 flex-wrap max-w-full">
           {/* Клиент определяет договор и акции: цены в корзине зависят от выбора */}
           <label className="hidden sm:flex flex-col text-xs text-white/70">
             Я — клиент
@@ -47,6 +49,14 @@ export default function Header({ title, subtitle, backHref, backLabel = '← Н�
             </svg>
           </Link>
 
+          {/* Мои КП: коммерческие предложения покупателя (на узком экране вход — из личного кабинета) */}
+          <Link
+            href="/proposals"
+            className="hidden sm:inline-flex items-center min-h-[44px] px-3.5 rounded-lg border border-white/25 text-white text-sm font-semibold hover:border-white transition-colors flex-shrink-0"
+          >
+            Мои КП
+          </Link>
+
           {/* Корзина — чип со счётчиком позиций, как на статичной странице */}
           <Link
             href="/cart"
@@ -54,7 +64,8 @@ export default function Header({ title, subtitle, backHref, backLabel = '← Н�
             title={totalPositions > 0 ? `В корзине ${totalPositions} поз. — перейти` : 'Корзина пуста'}
           >
             Корзина
-            <span className="bg-[var(--accent)] text-white rounded-full min-w-[22px] h-[22px] inline-grid place-items-center text-[13px] px-1.5">
+            {/* акцент в тёмной теме светлый — текст счётчика берёт контрастный цвет роли on-accent */}
+            <span className="bg-[var(--accent)] text-on-accent rounded-full min-w-[22px] h-[22px] inline-grid place-items-center text-[13px] px-1.5">
               {totalPositions}
             </span>
           </Link>

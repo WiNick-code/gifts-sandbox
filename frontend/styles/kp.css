@@ -1,0 +1,911 @@
+/* Экраны коммерческих предложений — «Мои КП», конструктор и публичная страница. Это вёрстка
+   статического зеркала (web/proposal.html) в области .kp-app: правила по элементам (кнопки,
+   поля, заголовки) действуют только внутри обёртки и не задевают остальные страницы сайта.
+   Токены — те же, что у демо-страниц (globals.css: --panel, --line, --accent, --contract…).
+   Сам документ КП — всегда белый лист со стилями ядра (сервер отдаёт их вместе с документом):
+   он уходит клиенту и от палитры сайта не зависит. */
+.kp-app {
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1.55;
+  overflow-x: clip;
+}
+.kp-app *,
+.kp-app *::before,
+.kp-app *::after {
+  box-sizing: border-box;
+  min-width: 0;
+}
+.kp-app h1,
+.kp-app h2,
+.kp-app h3 {
+  font-family: 'Red Hat Display', system-ui, sans-serif;
+  font-weight: 700;
+  line-height: 1.1;
+  text-wrap: balance;
+  margin: 0;
+}
+.kp-app h1 {
+  font-size: clamp(24px, 3.2vw, 34px);
+}
+.kp-app h2 {
+  font-size: 19px;
+  margin-bottom: 12px;
+}
+.kp-app h3 {
+  font-size: 17px;
+}
+.kp-app a {
+  color: var(--contract);
+}
+.kp-app .band {
+  padding: clamp(20px, 3.2vw, 38px) max(5vw, 16px);
+}
+.kp-app .wrap {
+  max-width: 1240px;
+  margin: 0 auto;
+}
+.kp-app select,
+.kp-app input[type='number'],
+.kp-app input[type='text'],
+.kp-app input[type='password'],
+.kp-app input[type='email'],
+.kp-app input[type='url'],
+.kp-app input[type='search'],
+.kp-app textarea {
+  font: inherit;
+  font-size: 15px;
+  min-height: 40px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  padding: 6px 10px;
+}
+.kp-app button {
+  font: inherit;
+  font-weight: 600;
+  min-height: 44px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--ink);
+  padding: 8px 14px;
+  cursor: pointer;
+  transition: border-color 0.15s, opacity 0.15s, filter 0.15s;
+}
+.kp-app button:hover {
+  border-color: var(--contract);
+}
+/* в рядах с текстом кнопка не сжимается под свою надпись */
+.kp-app button {
+  flex-shrink: 0;
+}
+.kp-app button.sm {
+  min-height: 34px;
+  padding: 4px 10px;
+  font-size: 14px;
+}
+.kp-app button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.kp-app button.primary,
+.kp-app a.primary {
+  --on-accent: light-dark(#fff, #14040b);
+  background: var(--accent);
+  border-color: transparent;
+  color: var(--on-accent);
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 14px;
+  text-align: center;
+  transition: filter 0.15s, background-color 0.15s;
+}
+.kp-app button.primary:hover,
+.kp-app a.primary:hover {
+  filter: brightness(1.06);
+  border-color: transparent;
+}
+.kp-app button.primary:disabled {
+  background: var(--track);
+  color: var(--muted);
+  filter: none;
+}
+.kp-app button.danger {
+  color: var(--off);
+}
+.kp-app button.danger:hover {
+  border-color: var(--off);
+}
+.kp-app :focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.kp-app .muted {
+  color: var(--muted);
+  font-size: 14px;
+}
+.kp-app .small {
+  font-size: 13px;
+}
+.kp-app .top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+.kp-app .top h2 {
+  margin: 0;
+}
+.kp-app .top p {
+  margin: 4px 0 0;
+}
+.kp-app .acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.kp-app .acts .primary {
+  min-height: 44px;
+}
+.kp-app .kv {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.kp-app .kv span {
+  color: var(--muted);
+}
+.kp-app .kv b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.kp-app .grand {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  margin-top: 8px;
+  font-family: 'Red Hat Display', system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 22px;
+}
+.kp-app .grand b {
+  font-variant-numeric: tabular-nums;
+}
+
+/* статусы: нейтральные тона ролей ok / contract / off — акцент остаётся у действий */
+.kp-app .st {
+  display: inline-block;
+  font: 600 12px/1 var(--ink);
+  border-radius: 999px;
+  padding: 5px 10px;
+  white-space: nowrap;
+}
+/* display у классов перебивает атрибут hidden — возвращаем его силу */
+.kp-app [hidden] {
+  display: none !important;
+}
+.kp-app .st-draft {
+  background: var(--track);
+  color: var(--muted);
+}
+.kp-app .st-final,
+.kp-app .st-published,
+.kp-app .st-viewed {
+  background: color-mix(in srgb, var(--contract) 14%, transparent);
+  color: var(--contract);
+}
+.kp-app .st-approved,
+.kp-app .st-ordered {
+  background: color-mix(in srgb, var(--ok) 16%, transparent);
+  color: var(--ok);
+}
+.kp-app .st-revoked {
+  background: color-mix(in srgb, var(--off) 12%, transparent);
+  color: var(--off);
+}
+
+/* «Мои КП»: карточки предложений и уведомления о кнопках клиента */
+.kp-app .cards {
+  display: grid;
+  gap: 14px;
+}
+.kp-app .pcard {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 24px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 18px 20px;
+  transition: border-color 0.15s;
+}
+.kp-app .pcard:hover {
+  border-color: var(--contract);
+}
+.kp-app .pc-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.kp-app .pc-num {
+  font: 600 13px/1 var(--ink);
+  letter-spacing: 0.02em;
+}
+.kp-app .pc-title {
+  font-size: 19px;
+  line-height: 1.25; /* на телефоне заголовок переносится */
+  margin: 2px 0;
+}
+.kp-app .pc-meta {
+  color: var(--muted);
+  font-size: 14px;
+  margin: 0;
+}
+.kp-app .pc-money {
+  font: 700 22px/1.2 'Red Hat Display', system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-align: right;
+}
+.kp-app .pc-mark {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: right;
+  margin-top: 2px;
+}
+.kp-app .pc-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  grid-column: 1 / -1;
+  margin-top: 8px;
+}
+.kp-app .pc-acts .primary {
+  min-height: 38px;
+  padding: 6px 14px;
+}
+.kp-app .empty {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: clamp(28px, 6vw, 56px);
+  text-align: center;
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+}
+.kp-app .empty h2 {
+  margin: 0;
+}
+.kp-app .empty p {
+  margin: 0;
+  max-width: 52ch;
+}
+.kp-app .notices {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+.kp-app .notice {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: flex-start;
+  background: color-mix(in srgb, var(--ok) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ok) 35%, transparent);
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-size: 14px;
+}
+.kp-app .notice p {
+  margin: 0;
+}
+.kp-app .notice b {
+  font-weight: 700;
+}
+.kp-app .errbox {
+  background: color-mix(in srgb, var(--off) 10%, transparent);
+  color: var(--off);
+  border: 1px solid color-mix(in srgb, var(--off) 35%, transparent);
+  border-radius: 10px;
+  padding: 8px 11px;
+  font-size: 13.5px;
+  margin: 0 0 10px;
+}
+.kp-app .errtext {
+  color: var(--off);
+}
+
+/* конструктор: документ слева, панели справа */
+.kp-app .workbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.kp-app .workbar .meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.kp-app .work {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 400px;
+  gap: 28px;
+  align-items: start;
+}
+.kp-app .side {
+  display: grid;
+  gap: 14px;
+  position: sticky;
+  top: 16px;
+}
+.kp-app .paper {
+  background: #fff;
+  border-radius: 14px;
+  box-shadow: 0 18px 48px rgba(4, 8, 20, 0.18);
+  overflow: hidden;
+  color-scheme: light;
+}
+.kp-app .paper .kp {
+  max-width: none;
+}
+.kp-app .card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 18px 20px;
+}
+.kp-app .card h2 {
+  font-size: 16px;
+  margin: 0 0 12px;
+}
+.kp-app .card > .muted {
+  margin: 0 0 12px;
+}
+.kp-app .field {
+  display: grid;
+  gap: 5px;
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 12px;
+}
+.kp-app .field:first-child {
+  margin-top: 0;
+}
+.kp-app .two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.kp-app .card .acts {
+  margin-top: 14px;
+}
+.kp-app .card .acts button {
+  flex: 1 1 auto;
+}
+.kp-app .tplt {
+  display: grid;
+  gap: 8px;
+}
+.kp-app .tplt label {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 14px;
+  cursor: pointer;
+  color: var(--ink);
+  font-size: 14.5px;
+  transition: border-color 0.15s;
+}
+.kp-app .tplt label:hover {
+  border-color: var(--contract);
+}
+.kp-app .tplt label:has(input:checked) {
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+.kp-app .tplt input {
+  margin-top: 5px;
+  accent-color: var(--accent);
+}
+.kp-app .tplt b {
+  display: block;
+  font-weight: 700;
+}
+.kp-app .tplt span {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+  margin-top: 2px;
+}
+.kp-app .seg {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.kp-app .seg button {
+  border: 0;
+  border-radius: 0;
+  min-height: 36px;
+  background: transparent;
+  font-weight: 500;
+  color: var(--muted);
+  padding: 4px 12px;
+}
+.kp-app .seg button:hover {
+  border: 0;
+  color: var(--ink);
+}
+.kp-app .seg button.on {
+  background: var(--track);
+  color: var(--ink);
+  font-weight: 600;
+}
+.kp-app .linkrow {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.kp-app .linkrow input {
+  font-size: 13px;
+  min-width: 0;
+}
+.kp-app .bars {
+  display: grid;
+  gap: 6px;
+  margin-top: 6px;
+}
+.kp-app .bar {
+  display: grid;
+  grid-template-columns: 28px 1fr auto;
+  gap: 8px;
+  align-items: center;
+  font-size: 13px;
+  color: var(--muted);
+}
+.kp-app .bar i {
+  display: block;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--contract);
+  min-width: 2px;
+}
+.kp-app .bar em {
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+.kp-app .rows {
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+}
+.kp-app .rows p {
+  margin: 0;
+}
+.kp-app .hist {
+  display: grid;
+  gap: 6px;
+  font-size: 13.5px;
+}
+.kp-app .hist ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.kp-app .hist li {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+.kp-app .hist .cur {
+  font-weight: 700;
+}
+.kp-app .hist .muted {
+  font-size: 12.5px;
+}
+
+/* редактор блока — боковая шторка (на узком экране — снизу) */
+.kp-app .kp-editor {
+  position: fixed;
+  inset: 0 0 0 auto;
+  margin: 0;
+  height: 100%;
+  max-height: 100%;
+  width: min(480px, 100vw);
+  border: none;
+  border-left: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--ink);
+  padding: 0;
+}
+.kp-app .kp-editor::backdrop {
+  background: color-mix(in srgb, #04070f 45%, transparent);
+}
+.kp-app .kp-editor .inner {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.kp-app .kp-editor .ehead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--line);
+}
+.kp-app .kp-editor .ehead h2 {
+  margin: 0;
+  font-size: 17px;
+}
+.kp-app .kp-editor .ebody {
+  flex: 1 1 auto;
+  overflow: auto;
+  padding: 18px 20px;
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+.kp-app .kp-editor .efoot {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: 14px 20px;
+  border-top: 1px solid var(--line);
+}
+.kp-app .kp-edit .kp-selected {
+  box-shadow: 0 0 0 3px var(--kp-accent) !important;
+  border-radius: 3px;
+}
+.kp-app .thumbs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 10px;
+}
+.kp-app .thumb {
+  padding: 6px;
+  min-height: 0;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  border-radius: 10px;
+}
+.kp-app .thumb img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: contain;
+}
+.kp-app .thumb.on {
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+.kp-app .upl {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: light-dark(#fff, #14040b);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  justify-self: start;
+}
+.kp-app .upl input {
+  display: none;
+}
+
+/* rich-редактор (frontend/lib/rich-editor.js) */
+.kp-app .re {
+  display: grid;
+  gap: 10px;
+}
+.kp-app .re-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 6px;
+  background: var(--bg);
+}
+.kp-app .re-btn {
+  min-height: 32px;
+  min-width: 32px;
+  padding: 3px 9px;
+  font-size: 13.5px;
+  font-weight: 600;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink);
+}
+.kp-app .re-btn:hover {
+  border-color: var(--line);
+  background: var(--track);
+}
+.kp-app .re-btn.on {
+  background: var(--track);
+  color: var(--ink);
+  border-color: var(--line);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+.kp-app .re-btn svg {
+  display: block;
+  margin: auto;
+}
+.kp-app .re-link {
+  display: flex;
+  gap: 8px;
+}
+.kp-app .re-link[hidden] {
+  display: none;
+}
+.kp-app .re-link input {
+  flex: 1;
+  min-width: 0;
+}
+.kp-app .re-field {
+  min-height: 180px;
+  max-height: 44vh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  padding: 12px 14px;
+  font-size: 15.5px;
+  line-height: 1.55;
+  color: var(--ink);
+}
+.kp-app .re-field p,
+.kp-app .re-field h2,
+.kp-app .re-field h3 {
+  margin: 0 0 8px;
+}
+.kp-app .re-field ul,
+.kp-app .re-field ol {
+  margin: 0 0 8px;
+  padding-left: 22px;
+}
+.kp-app .re-field:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.kp-app .re-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+/* публичная страница: обложка с гейтом, документ, панель действий */
+.kp-app .pub {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+.kp-app .pub-top {
+  padding: 12px max(5vw, 16px);
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px 16px;
+  align-items: center;
+  flex-wrap: wrap;
+  font-size: 14px;
+}
+.kp-app .pub-top p {
+  margin: 0;
+}
+.kp-app .pub-top b {
+  font-weight: 700;
+}
+.kp-app .pub-main {
+  flex: 1 0 auto;
+  padding: clamp(18px, 3.2vw, 34px) max(5vw, 16px);
+}
+.kp-app .pub-main .wrap {
+  max-width: 960px;
+}
+.kp-app .gate {
+  max-width: 480px;
+  margin: clamp(12px, 6vh, 72px) auto 0;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: clamp(22px, 4vw, 32px);
+}
+.kp-app .gate h1 {
+  font-size: clamp(22px, 3vw, 30px);
+  margin: 6px 0 8px;
+}
+.kp-app .gate .muted {
+  margin: 0 0 18px;
+}
+.kp-app .gate form {
+  display: grid;
+  gap: 12px;
+}
+.kp-app .gate .primary {
+  width: 100%;
+}
+.kp-app .gate .field {
+  margin: 0;
+}
+.kp-app .gate .small {
+  margin: 6px 0 0;
+  text-align: center;
+}
+.kp-app .consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 14px;
+  cursor: pointer;
+  color: var(--ink);
+}
+.kp-app .consent input {
+  accent-color: var(--accent);
+  margin-top: 4px;
+}
+.kp-app .ctabar {
+  position: sticky;
+  bottom: 0;
+  background: color-mix(in srgb, var(--panel) 94%, transparent);
+  backdrop-filter: blur(8px);
+  border-top: 1px solid var(--line);
+  padding: 12px max(5vw, 16px);
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+  align-items: center;
+  z-index: 5;
+}
+.kp-app .ctabar .primary {
+  min-height: 44px;
+}
+.kp-app .ctabar .muted {
+  margin: 0;
+}
+.kp-app .done {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  text-align: center;
+  padding: 8px 0;
+}
+.kp-app .done b {
+  font: 700 18px/1.3 'Red Hat Display', system-ui, sans-serif;
+}
+.kp-app .done p {
+  margin: 0;
+  max-width: 44ch;
+}
+
+/* диалоги и уведомления */
+.kp-app .dlg {
+  border: none;
+  border-radius: 16px;
+  padding: 0;
+  background: var(--panel);
+  color: var(--ink);
+  max-width: 560px;
+  width: calc(100vw - 32px);
+  max-height: 92vh;
+  overflow: auto;
+}
+.kp-app .dlg::backdrop {
+  background: color-mix(in srgb, #04070f 60%, transparent);
+}
+.kp-app .dlg .inner {
+  padding: 24px 26px;
+}
+.kp-app .dlg h2 {
+  font-size: 22px;
+  margin-bottom: 6px;
+}
+.kp-app .dlg p {
+  margin: 0 0 14px;
+}
+.kp-app .dlg .acts {
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+/* плашка-уведомление: popover, чтобы показываться и поверх открытого диалога (верхний слой) */
+.kp-app .toast {
+  position: fixed;
+  inset: auto auto 22px 50%;
+  width: max-content;
+  height: auto;
+  max-width: min(92vw, 520px);
+  margin: 0;
+  transform: translate(-50%, 16px);
+  background: var(--ink);
+  color: var(--bg);
+  border: 0;
+  border-radius: 10px;
+  padding: 10px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s, transform 0.15s;
+  z-index: 60;
+}
+.kp-app .toast.on {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+.kp-app .toast.err {
+  background: var(--off);
+  color: #fff;
+}
+.kp-app footer {
+  color: var(--muted);
+  font-size: 14px;
+}
+.kp-app footer a {
+  color: var(--contract);
+}
+
+@media (max-width: 1100px) {
+  .kp-app .work {
+    grid-template-columns: 1fr;
+  }
+  .kp-app .side {
+    position: static;
+  }
+}
+@media (max-width: 760px) {
+  .kp-app .kp-editor {
+    inset: auto 0 0 0;
+    height: auto;
+    max-height: 90vh;
+    width: 100%;
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+}
+@media (max-width: 640px) {
+  /* карточка предложения — в одну колонку: сумма под текстом, а не теснит заголовок */
+  .kp-app .pcard {
+    grid-template-columns: 1fr;
+  }
+  .kp-app .pc-money,
+  .kp-app .pc-mark {
+    text-align: left;
+  }
+}
+@media (max-width: 420px) {
+  .kp-app .two {
+    grid-template-columns: 1fr;
+  }
+}

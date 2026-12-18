@@ -10,6 +10,12 @@
 // к модулю — LAYOUT_SERVICE_KEY и LAYOUT_ADMIN_KEY: без них модуль отвечает только с localhost
 // и без авторизации. Бэкенду передаётся адрес модуля и сервисный ключ; фронтенд ходит
 // только на бэкенд. Ctrl+C останавливает всё.
+//
+// GIFTS_PUBLIC_HOST — адрес этого компьютера в локальной сети (например 192.168.1.20): его
+// печатает баннер, чтобы открыть витрину и ссылки КП (/p/<токен>) с телефона в той же сети.
+// CHROME_PATH — путь к Chromium для PDF (иначе бэкенд ищет его в ~/.cache/gifts-chromium/;
+// нет Chromium — страница предлагает печать браузером). Кабинет КП без PostgreSQL лежит
+// в backend/proposals.json.
 
 import { spawn, type ChildProcess } from 'node:child_process';
 import { existsSync } from 'node:fs';
@@ -32,6 +38,16 @@ const portEnv = (name: string, fallback: number): number => {
 const LAYOUT_PORT = portEnv('LAYOUT_PORT', 3002);
 const BACKEND_PORT = portEnv('BACKEND_PORT', 3001);
 const FRONTEND_PORT = portEnv('FRONTEND_PORT', 3000);
+// Адрес в локальной сети — только имя или IP (IPv6 — в скобках): без схемы, порта и пути,
+// иначе адреса в ссылках склеивались бы из непроверенных значений.
+const PUBLIC_HOST = (() => {
+  const value = process.env.GIFTS_PUBLIC_HOST || '';
+  if (!value) return 'localhost';
+  if (!/^[A-Za-z0-9.-]+$/.test(value) && !/^\[[0-9A-Fa-f:]+\]$/.test(value)) {
+    throw new Error(`GIFTS_PUBLIC_HOST: нужен адрес без схемы и пути (например 192.168.1.20), получилось — ${value}`);
+  }
+  return value;
+})();
 
 const children: ChildProcess[] = [];
 let stopping = false;
@@ -149,15 +165,22 @@ start('бэкенд', ['src/server.js'], join(root, 'backend'), {
 await waitFor(`http://127.0.0.1:${BACKEND_PORT}/api/layout/health`, 'бэкенд', 20000);
 
 // 3. Фронтенд: ходит только на бэкенд (цены, сценарий макетов) и калькулятор нанесения.
+// Адрес бэкенда браузер берёт с имени хоста страницы (follow-host): страница и бэкенд — один
+// сайт при любом способе входа (localhost, адрес в сети, телефон), иначе cookie публичной
+// страницы КП не дойдёт. Явный NEXT_PUBLIC_API_URL в окружении имеет приоритет.
 start('фронтенд', [nextBin, 'dev', '-p', String(FRONTEND_PORT)], join(root, 'frontend'), {
-  NEXT_PUBLIC_API_URL: `http://localhost:${BACKEND_PORT}`,
+  NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL || 'follow-host',
+  NEXT_PUBLIC_API_PORT: String(BACKEND_PORT),
 });
 
 console.log(`
 Прототип запущен.
   Витрина и корзина        http://localhost:${FRONTEND_PORT}
   Личный кабинет           http://localhost:${FRONTEND_PORT}/account
+  Мои КП                   http://localhost:${FRONTEND_PORT}/proposals
   Модуль проверки макетов  ${moduleUrl}   (админка пресетов — /, API — /v1)
   Бэкенд сайта             http://localhost:${BACKEND_PORT}
+  Статическое зеркало КП   dist/proposal.html   (открыть через любой http-сервер)
+  С телефона в той же сети http://${PUBLIC_HOST}:${FRONTEND_PORT}
 Хранилище модуля: ${moduleEnv.DATABASE_URL ? 'PostgreSQL' : 'файл (layout-service/data/, только для демонстрации)'}
 Ctrl+C — остановить всё.`);

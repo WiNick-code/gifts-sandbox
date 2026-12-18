@@ -11,6 +11,8 @@ backend/layouts.json
 backend/library.json
 backend/orders.json
 backend/uploads/
+# кабинет КП (локальная демонстрация без PostgreSQL): предложения, версии, ссылки, события
+backend/proposals.json
 .next/
 # файловое хранилище модуля проверки макетов (локальная демонстрация без PostgreSQL)
 layout-service/data/

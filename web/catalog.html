@@ -43,6 +43,9 @@ button:disabled{opacity:.45;cursor:not-allowed}
 button.primary,a.primary{--on-accent:light-dark(#fff,#14040b);background:var(--accent);border-color:transparent;color:var(--on-accent);text-decoration:none;display:inline-block;text-align:center}
 button.primary:hover,a.primary:hover{filter:brightness(1.06);border-color:transparent}
 button.primary:disabled{background:var(--track);color:var(--muted);filter:none}
+/* второе действие рядом с главным — нейтральной кнопкой-ссылкой (акцент — у главного) */
+a.btn{display:inline-block;text-align:center;text-decoration:none;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:8px 14px;font-weight:600}
+a.btn:hover{border-color:var(--contract)}
 .chip{color:#fff;border-color:color-mix(in srgb,#fff 25%,transparent);background:transparent;font-weight:500}
 .cartbtn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid color-mix(in srgb,#fff 25%,transparent);color:#fff;text-decoration:none;font-weight:600}
 .cartbtn:hover{border-color:#fff;color:#fff}
@@ -203,6 +206,7 @@ footer a{color:var(--contract)}
 
 <footer class="band" style="padding-top:0"><div class="wrap">
   <a href="index.html">Витрина расчёта</a> · <a href="cart-demo.html">Сценарий макетов</a> ·
+  <a href="proposal.html">Коммерческие предложения</a> ·
   <a href="layout.html">Проверка макета</a> · <a href="layout-admin.html">Админка пресетов</a> ·
   <a href="https://github.com/WiNick-code/gifts-sandbox">github.com/WiNick-code/gifts-sandbox</a>
   <br>Клиенты, товары и цены — вымышленные. Статичное зеркало серверного прототипа: те же
@@ -839,6 +843,7 @@ function renderCart() {
         <div class="grand"><span>Итого:</span><b>${fmt(totalAmount)} ₽</b></div>
       </div>
       <button class="primary" id="checkout"${canCheckout ? '' : ' disabled'}>${cp.busy ? 'Оформляем…' : 'Запустить заказ'}</button>
+      <a class="btn" href="proposal.html#/new" style="display:block;width:100%;margin-top:8px">Оформить КП</a>
       ${cp.savedNotice ? `<div style="margin-top:14px" role="status"><p style="margin:0;font-weight:600">Корзина сохранена без макета</p>
         <p class="muted small">Макеты с несоответствиями сняты со строк; отчёты — в строках, чтобы было видно, что исправить. Загрузите исправленный PDF — проверка запустится заново.</p></div>` : ''}
       ${cp.launchError ? `<p class="errbox" style="margin-top:12px" role="alert">${esc(cp.launchError)}</p>` : ''}

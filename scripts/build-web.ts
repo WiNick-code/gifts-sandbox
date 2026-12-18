@@ -96,6 +96,35 @@ export function bundleShopData(): string {
   return JSON.stringify({ products, customers, terms }).replace(/</g, '\\u003c');
 }
 
+// Ядро конструктора КП (proposal/src) — тем же способом, что движок: самодостаточным куском.
+// Порядок важен: модуль идёт после тех, от кого зависит. Файлы только с типами не входят,
+// index.ts (точка входа для Node) — тоже: сборка разворачивает модули по одному.
+const PROPOSAL_MODULES = ['date', 'text', 'rich', 'seller', 'image', 'templates', 'overrides', 'imprint', 'snapshot', 'resolve', 'analytics', 'lineage', 'xml', 'zip', 'xlsx', 'docx', 'kp-css', 'html', 'cabinet', 'views'];
+
+export function bundleProposal(): string {
+  return PROPOSAL_MODULES.map((m) => `// ---- proposal/${m}.ts ----\n${inlineModule(join(root, 'proposal/src', `${m}.ts`))}\n`).join('\n');
+}
+
+// Общие браузерные модули без импортов: один и тот же код встаёт в статику и импортируется Next-страницами.
+export function bundleRichEditor(): string {
+  return inlineModule(join(root, 'frontend/lib/rich-editor.js'));
+}
+
+export function bundleKpAnalytics(): string {
+  return inlineModule(join(root, 'frontend/lib/kp-analytics.js'));
+}
+
+// Данные страницы КП: тот же каталог прототипа, что у «Каталога и корзины», плюс иллюстрации
+// товаров — SVG из seed/prototype-images.json (кладёт scripts/gen-product-images.ts) как data:-URI.
+export function bundleProposalData(): string {
+  const images: Record<string, string> = JSON.parse(readFileSync(join(root, 'seed/prototype-images.json'), 'utf8'));
+  const dataUrl = (svg: string): string => `data:image/svg+xml;base64,${Buffer.from(svg, 'utf8').toString('base64')}`;
+  return JSON.stringify({ ...JSON.parse(bundleShopData()), images: Object.fromEntries(Object.entries(images).map(([sku, svg]) => [sku, dataUrl(svg)])) }).replace(
+    /</g,
+    '\\u003c',
+  );
+}
+
 // Предустановленные пресеты техтребований: страница проверки выбирает из них,
 // админка в демо-режиме (без сервиса) начинает с них же.
 export function bundleLayoutSpecs(): string {
@@ -114,13 +143,17 @@ export function buildPage(template = 'index.html'): string {
   if (!tpl.includes('/*__ENGINE__*/') || !tpl.includes('/*__DATA__*/null')) throw new Error(`В шаблоне ${template} нет меток сборки`);
   const layoutPage = LAYOUT_PAGES.has(template);
   const shopPage = template === 'catalog.html';
+  const proposalPage = template === 'proposal.html';
   const theme = readFileSync(join(root, 'web/theme.css'), 'utf8');
   const palette = readFileSync(join(root, 'web/palette.js'), 'utf8');
   const html = tpl
     // CSS-палитра: отдельный файл при сборке становится инлайном (страницы остаются самодостаточными)
     .replace('<link rel="stylesheet" href="theme.css">', `<style>${theme}</style>`)
     .replace('/*__ENGINE__*/', () => (layoutPage ? bundleLayout() : bundleEngine()))
-    .replace('/*__DATA__*/null', () => (layoutPage ? bundleLayoutSpecs() : shopPage ? bundleShopData() : bundleData()))
+    .replace(
+      '/*__DATA__*/null',
+      () => (layoutPage ? bundleLayoutSpecs() : shopPage ? bundleShopData() : proposalPage ? bundleProposalData() : bundleData()),
+    )
     .replace('/*__PALETTE__*/', () => palette)
     // «Каталог и корзина» — зеркало серверного прототипа: в него встраиваются ещё ядро
     // проверки макетов (с автоматом сценария), код каталога/поиска бэкенда, правила
@@ -131,6 +164,11 @@ export function buildPage(template = 'index.html'): string {
     .replace('/*__IMPRINT__*/', () => bundleImprintRules())
     .replace('/*__PRICED_LINE__*/', () => inlineModule(join(root, 'frontend/lib/priced-line.js')))
     .replace('/*__TERMS__*/null', () => bundleRevisionTerms())
+    // «Коммерческие предложения» — то же ядро, что у бэкенда (proposal/src), и общие браузерные
+    // модули: rich-редактор и счётчик просмотров.
+    .replace('/*__PROPOSAL__*/', () => bundleProposal())
+    .replace('/*__RICH_EDITOR__*/', () => bundleRichEditor())
+    .replace('/*__KP_ANALYTICS__*/', () => bundleKpAnalytics())
     // В браузере нет загрузчика с диска — индекс условий строится на встроенных данных
     // (для страницы макетов замена просто не находит строку и ничего не меняет).
     .replace('terms: DATA.terms', 'terms: DATA.terms, index: buildTermIndex(DATA.terms)');
@@ -163,6 +201,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     ['layout-admin.html', 'layout-admin.html'], // админка пресетов техтребований (модуль проверки макетов)
     ['cart-demo.html', 'cart-demo.html'], // демо сценария корзины с макетами (всё в браузере)
     ['catalog.html', 'catalog.html'], // каталог с поиском и корзиной покупателя (данные прототипа)
+    ['proposal.html', 'proposal.html'], // конструктор КП: список, редактор и публичная страница (ядро proposal/src)
   ]) {
     const html = buildPage(template);
     writeFileSync(join(root, 'dist', name), html);

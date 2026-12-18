@@ -63,14 +63,32 @@ const layout = makeLayoutClient({
 });
 const library = makeLayoutLibrary({ root: dataRoot });
 const orderStore = makeOrderStore({ root: dataRoot });
+// Конструктор КП: логика — в ядре proposal/src (тот же код, что в статической странице),
+// здесь — подключение ядра, файловое хранилище кабинета, роуты и печать в PDF (Chromium).
+const { makeProposalCore } = require('./proposal-core.js');
+const { makeProposalStore } = require('./proposal-store.js');
+const { makeProposalRoutes } = require('./proposal-routes.js');
+const { makeProposalPdf } = require('./proposal-pdf.js');
+const proposalCore = makeProposalCore(moduleRoot);
+const proposalStore = makeProposalStore({ root: dataRoot, core: proposalCore.core });
+const proposalPdf = makeProposalPdf({ chromePath: process.env.CHROME_PATH || null });
 
 const app = express();
-app.use(cors());
+// Публичная страница КП ходит с cookie (открытый доступ после гейта): браузер пропускает
+// ответ с учётными данными только при явном origin и credentials — для /api/public свой cors,
+// общий (origin *) туда не пишем, иначе он затрёт заголовки.
+const publicCors = cors({ origin: true, credentials: true });
+const generalCors = cors();
+app.use((req, res, next) => (req.path.startsWith('/api/public') ? publicCors(req, res, next) : generalCors(req, res, next)));
 // Макеты приходят base64 внутри JSON (PDF до ~25 МБ) — на /api/layout поднимаем лимит.
 app.use('/api/layout', express.json({ limit: '35mb' }));
+// Картинки КП — base64 до 1 МБ: лимит тела для кабинета КП и публичных роутов.
+app.use(['/api/proposals', '/api/public'], express.json({ limit: '3mb' }));
 app.use(express.json());
 // Сценарий макетов, заказ с макетами, кабинет: всё, что идёт через модуль проверки.
 app.use('/api', makeLayoutRoutes({ layout, library, orderStore, engine }));
+// «Мои КП», конструктор и публичная страница предложения.
+app.use('/api', makeProposalRoutes({ proposal: proposalCore, engine, store: proposalStore, pdf: proposalPdf }));
 
 // Redis (кеш товарных роутов) и Elasticsearch (поиск) — опциональны: локальный запуск без
 // Docker не задаёт их адреса, тогда кеш пропускается, а поиск идёт по каталогу в памяти.
@@ -429,4 +447,9 @@ app.listen(PORT, async () => {
   } catch (e) {
     console.log('Модуль проверки макетов: недоступен (' + e.message + ') — макеты в корзине отключены');
   }
+  // Конструктор КП: кабинет работает всегда; PDF — только если найден Chromium (иначе печать браузером)
+  console.log(
+    'КП: кабинет готов (' + proposalStore.get().proposals.length + ' предложений); PDF — ' +
+      (proposalPdf.available ? 'Chromium, ' + proposalPdf.chrome : 'недоступен без Chromium, страница предложит печать браузером'),
+  );
 });

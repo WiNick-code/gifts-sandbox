@@ -4,8 +4,14 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { inflateSync } from 'node:zlib';
-import { bundleData, bundleEngine, bundleLayout, buildPage } from '../../scripts/build-web.ts';
+import { bundleData, bundleEngine, bundleImprintRules, bundleLayout, bundleProposal, bundleProposalData, buildPage } from '../../scripts/build-web.ts';
 import { makeBadPdf } from '../../layout/test/make-pdf.ts';
+import * as proposal from '../../proposal/src/index.ts';
+import type { SnapshotInput, SnapshotRequestLine } from '../../proposal/src/snapshot.ts';
+import type { Customer, PricedCart, Product, Term } from '../../engine/src/types.ts';
+
+// Бандл исполняется в браузере без типов: здесь он типизирован так же свободно.
+type Bundled = Record<string, (...args: any[]) => any>;
 
 const root = new URL('../..', import.meta.url).pathname;
 
@@ -73,7 +79,7 @@ test('страница настройки акции собирается: ко�
 });
 
 test('палитры: три схемы и переключатель встроены во все страницы', () => {
-  for (const tpl of ['index.html', 'admin.html', 'presets.html', 'promo-edit.html', 'layout.html', 'layout-admin.html', 'cart-demo.html', 'catalog.html']) {
+  for (const tpl of ['index.html', 'admin.html', 'presets.html', 'promo-edit.html', 'layout.html', 'layout-admin.html', 'cart-demo.html', 'catalog.html', 'proposal.html']) {
     const html = buildPage(tpl);
     assert.ok(html.includes('[data-palette="green"]'), `${tpl}: нет зелёной палитры`);
     assert.ok(html.includes('[data-palette="red"]'), `${tpl}: нет красной палитры`);
@@ -142,6 +148,89 @@ test('каталог-зеркало собирается: серверные б�
   assert.ok(html.includes('Расчет нанесения логотипа') && html.includes('Добавить в корзину'), 'карточка товара на месте');
   assert.ok(html.includes('Запустить заказ') && html.includes('Сохранить корзину без макета'), 'корзина и выбор из двух вариантов на месте');
   assert.ok(html.includes('data-palette-toggle'));
+});
+
+test('конструктор КП собирается: ядро, общие модули, данные и маршруты на месте, меток и повторов имён нет', () => {
+  const html = buildPage('proposal.html');
+  assert.ok(html.startsWith('<!DOCTYPE html>'));
+  assert.equal(/\/\*__[A-Z]+__\*\//.test(html), false, 'меток сборки не осталось');
+  // ядро кабинета — то же, что подключает бэкенд (proposal/src); правила нанесения — та же копия
+  for (const fn of [
+    'function priceCart', 'function calculateImprintLocal', 'function renderHtml', 'function resolveDocument', 'function saveOverrides', 'function finalize',
+    'function publish', 'function unlock', 'function recordEvents', 'function summarizeEvents', 'function listFor', 'function editorView',
+    'function buildXlsx', 'function buildDocx', 'function createRichEditor', 'function createKpTracker', 'function readImageFile',
+  ]) {
+    assert.ok(html.includes(fn), `нет ${fn}`);
+  }
+  assert.ok(html.includes('data:image/svg+xml;base64,'), 'иллюстрации товаров не встроены');
+  assert.ok(html.includes('Ежедневник кожаный') && html.includes('АО «Медиа Групп»'), 'данные прототипа не встроены');
+  // маршруты — как у серверного прототипа: /proposals, /proposals/[id], /p/[token], создание из корзины
+  for (const route of ['^#\\/proposal\\/', '^#\\/p\\/', "h === '#/new'"]) assert.ok(html.includes(route), `нет маршрута ${route}`);
+  for (const text of ['Зафиксировать', 'Скопировать в черновик', 'Опубликовать', 'Согласовать', 'Заказать', 'Сбросить к карточке товара', 'loadCabinet(read(CABINET_KEY', 'sessionStorage']) {
+    assert.ok(html.includes(text), `нет «${text}»`);
+  }
+  assert.ok(html.includes('data-palette-toggle'));
+  // имена верхнего уровня во встроенных скриптах уникальны: повтор — это «already declared» в браузере
+  const names = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].flatMap(([code]) => [...code.matchAll(/^(?:async )?function (\w+)|^(?:const|let|class) (\w+)/gm)].map((m) => m[1] ?? m[2]));
+  const dup = names.filter((n, i) => names.indexOf(n) !== i);
+  assert.deepEqual([...new Set(dup)], [], 'повторяющиеся имена верхнего уровня');
+});
+
+test('собранное для браузера ядро КП считает и собирает то же, что исходное: сценарий на данных страницы', async () => {
+  const api = await importBundle<Bundled>(
+    [bundleEngine(), bundleImprintRules(), bundleProposal()].join('\n'),
+    'priceCart, buildTermIndex, calculateImprintLocal, imprintQuoteFromCalc, emptyCabinet, createDraft, publish, unlock, publicDocument, buildFile',
+  );
+  // каталог — из данных страницы, индекс условий — как в сборке (build-web.ts подменяет terms: DATA.terms)
+  const data = JSON.parse(bundleProposalData()) as { products: Product[]; customers: Customer[]; terms: Term[]; images: Record<string, string> };
+  const catalog = {
+    products: new Map(data.products.map((p) => [p.sku, p])),
+    customers: new Map(data.customers.map((c) => [c.id, c])),
+    terms: data.terms,
+    index: api.buildTermIndex(data.terms),
+  };
+  const date = '2026-12-17';
+  const lines: SnapshotRequestLine[] = [
+    { lineId: 'l1', sku: 'P-002', qty: 300, imprint: { method: 'dtf', colors: 1 } },
+    { lineId: 'l2', sku: 'P-031', qty: 200, imprint: null },
+  ];
+  const input: SnapshotInput = {
+    customer: catalog.customers.get('C-102') as Customer,
+    date,
+    priced: api.priceCart(catalog, 'C-102', lines.map((l) => ({ sku: l.sku, qty: l.qty })), date) as PricedCart,
+    lines,
+    products: data.products.map((p, i) => ({ ...p, productId: i + 1 })),
+    imagesBySku: (sku: string): proposal.SnapshotImage[] => [{ ref: `catalog:${sku}:1`, source: 'catalog', mime: 'image/svg+xml', dataUrl: data.images[sku], alt: sku, sku }],
+    imprintQuote: (line) =>
+      line.imprint ? api.imprintQuoteFromCalc(api.calculateImprintLocal({ productId: 1, method: line.imprint.method, quantity: line.qty, colors: line.imprint.colors })) : null,
+    terms: data.terms,
+    validityDays: 30,
+    markupPct: null,
+  };
+  const created = api.createDraft(api.emptyCabinet(), input, `${date}T10:00:00.000Z`) as {
+    state: proposal.CabinetState;
+    proposal: proposal.ProposalRecord;
+  };
+  // снимок из бандла совпадает с исходным до байта — цены движка, наценка, срок, картинки
+  assert.equal(JSON.stringify(created.state.versions[created.proposal.currentVersionId].snapshot), JSON.stringify(proposal.makeSnapshot(input)));
+  let state = proposal.finalize(created.state, 'C-102', created.proposal.id, `${date}T10:05:00.000Z`).state;
+  const token = 't'.padEnd(32, '0');
+  state = (
+    api.publish(state, 'C-102', created.proposal.id, { mode: 'password', password: 'секрет' }, { hash: (pw: string) => `h$${pw}`, token: () => token, now: `${date}T10:06:00.000Z` }) as {
+      state: proposal.CabinetState;
+    }
+  ).state;
+  const unlocked = api.unlock(state, { token, password: 'секрет' }, { verify: (h: string, pw: string) => h === `h$${pw}`, accessId: () => 'acc', now: `${date}T10:07:00.000Z` }) as {
+    state: proposal.CabinetState;
+    result: proposal.UnlockResult;
+  };
+  assert.equal(unlocked.result.status, 'ok');
+  const doc = api.publicDocument(unlocked.state, token, 'acc', `${date}T10:08:00.000Z`) as { html: string };
+  const version = state.versions[state.proposals[0].currentVersionId];
+  assert.equal(doc.html, proposal.renderHtml(proposal.resolveDocument(version.snapshot, version.overrides, version.settings.templateId, version.settings), 'view'));
+  const bundledXlsx = (await api.buildFile(version, 'xlsx', () => null)) as { bytes: Uint8Array };
+  const sourceXlsx = await proposal.buildFile(version, 'xlsx', () => null);
+  assert.equal(Buffer.from(bundledXlsx.bytes).equals(Buffer.from(sourceXlsx.bytes)), true, 'Excel из бандла байт-в-байт как из исходника');
 });
 
 test('демо корзины собирается: автомат сценария и пресеты встроены, меток не осталось', () => {

@@ -18,6 +18,7 @@ const MAX_PDF = 25 * 1024 * 1024;
 //    корзину без макета, — к ним можно вернуться, исправить макет и проверить его снова.
 // ④ Мои заказы: заказы с макетами и отчётами на момент оформления; метка «требуется
 //    доработка макета» — у оформленных с согласием на доработку.
+// ⑤ Мои КП: вход в коммерческие предложения покупателя (страницы /proposals).
 
 const fileToBase64 = (file) =>
   new Promise((resolve, reject) => {
@@ -472,6 +473,26 @@ function OrderList({ customerId }) {
   );
 }
 
+// ⑤ Мои КП: коммерческие предложения покупателя — черновики, итоги, ссылки для клиентов
+//    и аналитика просмотров. Здесь только вход: раздел живёт на своих страницах (/proposals).
+
+function ProposalsEntry() {
+  return (
+    <section className="bg-panel p-6 rounded-xl shadow-sm border border-gray-200 flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <h2 className="text-xl font-bold text-gray-900">Мои КП</h2>
+        <p className="text-sm text-gray-600 mt-1">Черновики и итоговые предложения: правки, ссылка для клиента, аналитика просмотров.</p>
+      </div>
+      <Link
+        href="/proposals"
+        className="px-4 py-2 rounded-lg border border-gray-300 text-gray-700 font-medium hover:border-gray-500 transition-colors"
+      >
+        Открыть
+      </Link>
+    </section>
+  );
+}
+
 export default function AccountPage() {
   const { customerId, customers } = useCustomer();
   const [library, setLibrary] = useState([]);
@@ -509,6 +530,7 @@ export default function AccountPage() {
         <SavedLayouts customerId={customerId} items={library} refresh={refreshLibrary} />
         <SavedCarts customerId={customerId} />
         <OrderList customerId={customerId} />
+        <ProposalsEntry />
       </main>
     </div>
   );

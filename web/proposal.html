@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="ru" data-zcode-design>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Коммерческие предложения — демо</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="theme.css">
+<style>
+/* VOICE: кабинет покупателя gifts.ru — «Мои КП», конструктор и публичная страница предложения.
+   IDEA: статичное зеркало серверного прототипа: то же ядро (proposal/src) считает цены, собирает
+   документ, проверяет доступ и сводит аналитику; состояние живёт в этом браузере. Сам документ КП
+   всегда белый лист со своими переменными — он уходит клиенту и не зависит от палитры сайта. */
+:root{color-scheme:light dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;font-weight:700;line-height:1.1;text-wrap:balance;margin:0}
+h1{font-size:clamp(24px,3.2vw,34px)}
+h2{font-size:19px;margin-bottom:12px}
+h3{font-size:17px}
+a{color:var(--contract)}
+.band{padding:clamp(20px,3.2vw,38px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{background:var(--band);color:#fff}
+.hd{display:flex;justify-content:space-between;align-items:flex-start;gap:22px}
+.hd > div:first-child{flex:1 1 auto;min-width:0}
+@media(max-width:820px){.hd{flex-wrap:wrap}}
+.back{color:#fff;opacity:.8;font-size:14px;text-decoration:none}
+.back:hover{opacity:1;text-decoration:underline}
+.sub{color:#c5cfe8;max-width:78ch;margin:6px 0 0}
+.hacts{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;flex-shrink:0}
+.f{display:grid;gap:5px;font-size:13px;color:var(--muted)}
+header .f{color:#c5cfe8}
+select,input[type=number],input[type=text],input[type=password],input[type=email],input[type=url],input[type=search],textarea{font:inherit;font-size:15px;min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:6px 10px}
+header select{background:color-mix(in srgb,#fff 8%,transparent);border-color:color-mix(in srgb,#fff 30%,transparent);color:#fff}
+header select option{color:#0b1f4b;background:#fff}
+button{font:inherit;font-weight:600;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:8px 14px;cursor:pointer}
+button:hover{border-color:var(--contract)}
+/* в рядах с текстом кнопка не сжимается под свою надпись */
+button{flex-shrink:0}
+button.sm{min-height:34px;padding:4px 10px;font-size:14px}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.primary,a.primary{--on-accent:light-dark(#fff,#14040b);background:var(--accent);border-color:transparent;color:var(--on-accent);text-decoration:none;display:inline-flex;align-items:center;justify-content:center;padding:8px 14px;text-align:center}
+button.primary:hover,a.primary:hover{filter:brightness(1.06);border-color:transparent}
+button.primary:disabled{background:var(--track);color:var(--muted);filter:none}
+button.danger{color:var(--off)}
+button.danger:hover{border-color:var(--off)}
+.chip{color:#fff;border-color:color-mix(in srgb,#fff 25%,transparent);background:transparent;font-weight:500}
+.cartbtn{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid color-mix(in srgb,#fff 25%,transparent);color:#fff;text-decoration:none;font-weight:600}
+.cartbtn:hover{border-color:#fff;color:#fff}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.muted{color:var(--muted);font-size:14px}
+.small{font-size:13px}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.top h2{margin:0}
+.top p{margin:4px 0 0}
+.acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.acts .primary{min-height:44px}
+.kv{display:flex;justify-content:space-between;gap:12px}
+.kv span{color:var(--muted)}
+.kv b{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.grand{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding-top:12px;margin-top:8px;font-family:"Red Hat Display",system-ui,sans-serif;font-weight:700;font-size:22px}
+.grand b{font-variant-numeric:tabular-nums}
+/* статусы: нейтральные тона ролей ok / contract / off — акцент остаётся у действий */
+.st{display:inline-block;font:600 12px/1 var(--ink);border-radius:999px;padding:5px 10px;white-space:nowrap}
+/* display у классов перебивает атрибут hidden — возвращаем его силу */
+[hidden]{display:none!important}
+.st-draft{background:var(--track);color:var(--muted)}
+.st-final,.st-published,.st-viewed{background:color-mix(in srgb,var(--contract) 14%,transparent);color:var(--contract)}
+.st-approved,.st-ordered{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.st-revoked{background:color-mix(in srgb,var(--off) 12%,transparent);color:var(--off)}
+/* список КП */
+.cards{display:grid;gap:14px}
+.pcard{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 24px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px;transition:border-color .15s}
+.pcard:hover{border-color:var(--contract)}
+.pc-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pc-num{font:600 13px/1 var(--ink);letter-spacing:.02em}
+.pc-title{font-size:19px;line-height:1.25;margin:2px 0}
+.pc-meta{color:var(--muted);font-size:14px;margin:0}
+.pc-money{font:700 22px/1.2 "Red Hat Display",system-ui,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.pc-mark{display:block;color:var(--muted);font-size:12px;text-align:right;margin-top:2px}
+.pc-acts{display:flex;flex-wrap:wrap;gap:8px;grid-column:1/-1;margin-top:8px}
+.pc-acts .primary{min-height:38px;padding:6px 14px}
+.empty{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:clamp(28px,6vw,56px);text-align:center;display:grid;gap:10px;justify-items:center}
+.empty h2{margin:0}
+.empty p{margin:0;max-width:52ch}
+.notices{display:grid;gap:8px;margin-bottom:18px}
+.notice{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;background:color-mix(in srgb,var(--ok) 10%,transparent);border:1px solid color-mix(in srgb,var(--ok) 35%,transparent);border-radius:12px;padding:12px 14px;font-size:14px}
+.notice p{margin:0}
+.notice b{font-weight:700}
+.errbox{background:color-mix(in srgb,var(--off) 10%,transparent);color:var(--off);border:1px solid color-mix(in srgb,var(--off) 35%,transparent);border-radius:10px;padding:8px 11px;font-size:13.5px;margin:0 0 10px}
+.errtext{color:var(--off)}
+/* конструктор: документ слева, панели справа */
+.workbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.workbar .meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.work{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:28px;align-items:start}
+.side{display:grid;gap:14px;position:sticky;top:16px}
+@media(max-width:1100px){.work{grid-template-columns:1fr}.side{position:static}}
+.paper{background:#fff;border-radius:14px;box-shadow:0 18px 48px rgba(4,8,20,.18);overflow:hidden;color-scheme:light}
+.paper .kp{max-width:none}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.card h2{font-size:16px;margin:0 0 12px}
+.card > .muted{margin:0 0 12px}
+.field{display:grid;gap:5px;font-size:13px;color:var(--muted);margin-top:12px}
+.field:first-child{margin-top:0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:420px){.two{grid-template-columns:1fr}}
+.card .acts{margin-top:14px}
+.card .acts button{flex:1 1 auto}
+.tplt{display:grid;gap:8px}
+.tplt label{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer;color:var(--ink);font-size:14.5px;transition:border-color .15s}
+.tplt label:hover{border-color:var(--contract)}
+.tplt label:has(input:checked){border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.tplt input{margin-top:5px;accent-color:var(--accent)}
+.tplt b{display:block;font-weight:700}
+.tplt span{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;min-height:36px;background:transparent;font-weight:500;color:var(--muted);padding:4px 12px}
+.seg button:hover{border:0;color:var(--ink)}
+.seg button.on{background:var(--track);color:var(--ink);font-weight:600}
+.linkrow{display:flex;gap:8px;align-items:center}
+.linkrow input{font-size:13px;min-width:0}
+.bars{display:grid;gap:6px;margin-top:6px}
+.bar{display:grid;grid-template-columns:28px 1fr auto;gap:8px;align-items:center;font-size:13px;color:var(--muted)}
+.bar i{display:block;height:8px;border-radius:999px;background:var(--contract);min-width:2px}
+.bar em{font-style:normal;font-variant-numeric:tabular-nums}
+.rows{display:grid;gap:8px;font-size:14px}
+.rows p{margin:0}
+.hist{display:grid;gap:6px;font-size:13.5px}
+.hist li{display:flex;gap:8px;align-items:baseline}
+.hist ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.hist .cur{font-weight:700}
+.hist .muted{font-size:12.5px}
+/* редактор блока — боковая шторка (на узком экране — снизу) */
+.kp-editor{position:fixed;inset:0 0 0 auto;margin:0;height:100%;max-height:100%;width:min(480px,100vw);border:none;border-left:1px solid var(--line);background:var(--panel);color:var(--ink);padding:0}
+.kp-editor::backdrop{background:color-mix(in srgb,#04070f 45%,transparent)}
+.kp-editor .inner{display:flex;flex-direction:column;height:100%}
+.kp-editor .ehead{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line)}
+.kp-editor .ehead h2{margin:0;font-size:17px}
+.kp-editor .ehead .acts{align-items:center}
+.kp-editor .ebody{flex:1 1 auto;overflow:auto;padding:18px 20px;display:grid;gap:12px;align-content:start}
+.kp-editor .efoot{display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;padding:14px 20px;border-top:1px solid var(--line)}
+@media(max-width:760px){.kp-editor{inset:auto 0 0 0;height:auto;max-height:90vh;width:100%;border-left:0;border-top:1px solid var(--line)}}
+/* карточка предложения — в одну колонку: сумма под текстом, а не теснит заголовок */
+@media(max-width:640px){.pcard{grid-template-columns:1fr}.pc-money,.pc-mark{text-align:left}}
+.kp-edit .kp-selected{box-shadow:0 0 0 3px var(--kp-accent)!important;border-radius:3px}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}
+.thumb{padding:6px;min-height:0;border:1px solid var(--line);background:var(--bg);border-radius:10px}
+.thumb img{display:block;width:100%;aspect-ratio:1;object-fit:contain}
+.thumb.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.upl{display:inline-flex;align-items:center;min-height:40px;padding:6px 12px;border-radius:8px;background:var(--accent);color:light-dark(#fff,#14040b);font-size:14px;font-weight:600;cursor:pointer;justify-self:start}
+.upl input{display:none}
+/* rich-редактор (frontend/lib/rich-editor.js) */
+.re{display:grid;gap:10px}
+.re-toolbar{display:flex;flex-wrap:wrap;gap:4px;border:1px solid var(--line);border-radius:10px;padding:6px;background:var(--bg)}
+.re-btn{min-height:32px;min-width:32px;padding:3px 9px;font-size:13.5px;font-weight:600;border-radius:7px;border:1px solid transparent;background:transparent;color:var(--ink)}
+.re-btn:hover{border-color:var(--line);background:var(--track)}
+.re-btn.on{background:var(--track);color:var(--ink);border-color:var(--line);box-shadow:inset 0 0 0 1px var(--ink)}
+.re-btn svg{display:block;margin:auto}
+.re-link{display:flex;gap:8px}
+.re-link[hidden]{display:none}
+.re-link input{flex:1;min-width:0}
+.re-field{min-height:180px;max-height:44vh;overflow:auto;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:12px 14px;font-size:15.5px;line-height:1.55}
+.re-field p,.re-field h2,.re-field h3{margin:0 0 8px}
+.re-field ul,.re-field ol{margin:0 0 8px;padding-left:22px}
+.re-field:focus{outline:2px solid var(--accent);outline-offset:1px}
+.re-hint{margin:0;color:var(--muted);font-size:12.5px}
+/* публичная страница: обложка с гейтом, документ, панель действий */
+body.is-public header.band,body.is-public footer.band{display:none}
+.pub{min-height:100vh;display:flex;flex-direction:column}
+.pub-top{padding:12px max(5vw,16px);border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;gap:8px 16px;align-items:center;flex-wrap:wrap;font-size:14px}
+.pub-top p{margin:0}
+.pub-top b{font-weight:700}
+.pub-main{flex:1 0 auto;padding:clamp(18px,3.2vw,34px) max(5vw,16px)}
+.pub-main .wrap{max-width:960px}
+.gate{max-width:480px;margin:clamp(12px,6vh,72px) auto 0;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:clamp(22px,4vw,32px)}
+.gate h1{font-size:clamp(22px,3vw,30px);margin:6px 0 8px}
+.gate .muted{margin:0 0 18px}
+.gate form{display:grid;gap:12px}
+.gate .primary{width:100%}
+.gate .field{margin:0}
+.gate .small{margin:6px 0 0;text-align:center}
+.consent{display:flex;align-items:flex-start;gap:8px;margin-top:10px;font-size:14px;cursor:pointer}
+.consent input{accent-color:var(--accent);margin-top:4px}
+.ctabar{position:sticky;bottom:0;background:color-mix(in srgb,var(--panel) 94%,transparent);backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:12px max(5vw,16px);display:flex;gap:10px;justify-content:center;flex-wrap:wrap;align-items:center;z-index:5}
+.ctabar .primary{min-height:44px}
+.ctabar .muted{margin:0}
+.done{display:grid;gap:8px;justify-items:center;text-align:center;padding:8px 0}
+.done b{font:700 18px/1.3 "Red Hat Display",system-ui,sans-serif}
+.done p{margin:0;max-width:44ch}
+/* диалоги, уведомления */
+.dlg{border:none;border-radius:16px;padding:0;background:var(--panel);color:var(--ink);max-width:560px;width:calc(100vw - 32px);max-height:92vh;overflow:auto}
+.dlg::backdrop{background:color-mix(in srgb,#04070f 60%,transparent)}
+.dlg .inner{padding:24px 26px}
+.dlg h2{font-size:22px;margin-bottom:6px}
+.dlg p{margin:0 0 14px}
+.dlg .acts{justify-content:flex-end;margin-top:16px}
+#toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,16px);background:var(--ink);color:var(--bg);border-radius:10px;padding:10px 16px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .15s,transform .15s;z-index:60;max-width:min(92vw,520px)}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#toast.err{background:var(--off);color:#fff}
+footer{color:var(--muted);font-size:14px}
+footer a{color:var(--contract)}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap hd">
+  <div>
+    <a class="back" id="back" href="#/" hidden>← Мои КП</a>
+    <h1 id="title">Коммерческие предложения</h1>
+    <p class="sub" id="subtitle"></p>
+  </div>
+  <div class="hacts">
+    <label class="f">Я — клиент
+      <select id="cust" aria-label="Я — клиент"><option value="">— выберите клиента —</option></select>
+    </label>
+    <button class="chip" data-palette-toggle aria-label="Палитра">◍ Пурпурная</button>
+    <a class="cartbtn" href="catalog.html#/cart" title="Каталог и корзина">Корзина</a>
+  </div>
+</div></header>
+
+<main class="band"><div class="wrap" id="view"></div></main>
+
+<footer class="band" style="padding-top:0"><div class="wrap">
+  <a href="index.html">Витрина расчёта</a> · <a href="catalog.html">Каталог и корзина</a> ·
+  <a href="layout.html">Проверка макета</a> · <a href="layout-admin.html">Админка пресетов</a> ·
+  <a href="https://github.com/WiNick-code/gifts-sandbox">github.com/WiNick-code/gifts-sandbox</a>
+  <br>Клиенты, товары и цены — вымышленные. Статичное зеркало серверного прототипа: черновики, итоги
+  и ссылки на предложения живут в этом браузере.
+</div></footer>
+
+<dialog id="edlg" class="kp-editor" aria-labelledby="edlgTitle"><div class="inner">
+  <div class="ehead"><h2 id="edlgTitle">Блок</h2><span class="st st-final" id="edlgBadge">изменено</span></div>
+  <div class="ebody" id="edlgBody"></div>
+  <div class="efoot"><button id="edlgReset" class="danger sm">Сбросить</button><button id="edlgDone" class="primary sm">Готово</button></div>
+</div></dialog>
+
+<dialog id="ask" class="dlg" aria-labelledby="askTitle"><div class="inner">
+  <h2 id="askTitle"></h2><p id="askText"></p>
+  <div class="acts"><button id="askNo">Отмена</button><button id="askYes" class="primary">Да</button></div>
+</div></dialog>
+
+<dialog id="cta" class="dlg" aria-labelledby="ctaTitle"><form class="inner" id="ctaForm" novalidate>
+  <h2 id="ctaTitle"></h2><p class="muted" id="ctaText"></p>
+  <div id="ctaErr" class="errbox" hidden></div>
+  <label class="field">Ваше имя<input id="ctaName" type="text" maxlength="200" autocomplete="name" required></label>
+  <label class="field">Email для ответа<input id="ctaEmail" type="email" maxlength="255" autocomplete="email" required></label>
+  <label class="field">Комментарий<textarea id="ctaComment" rows="3" maxlength="1000" placeholder="Необязательно: вопросы, сроки, бюджет"></textarea></label>
+  <label class="consent"><input type="checkbox" id="ctaConsent"> Согласен на обработку персональных данных</label>
+  <div class="acts"><button type="button" id="ctaClose">Отмена</button><button type="submit" class="primary" id="ctaSend">Отправить</button></div>
+</form></dialog>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>/*__ENGINE__*/</script>
+<script>
+// Цена нанесения — правила калькулятора (frontend/lib/imprint-rules.js = calculator/main.py).
+const IMPRINT = (() => {
+/*__IMPRINT__*/
+return { IMPRINT_METHODS, PRINTING_RULES, calculateImprintLocal };
+})();
+</script>
+<script>/*__PROPOSAL__*/</script>
+<script>/*__RICH_EDITOR__*/</script>
+<script>/*__KP_ANALYTICS__*/</script>
+<script>/*__PALETTE__*/</script>
+<script>
+{
+const DATA = /*__DATA__*/null;                 // товары, клиенты, условия прототипа и иллюстрации
+
+const catalog = {
+  products: new Map(DATA.products.map(p => [p.sku, p])),
+  customers: new Map(DATA.customers.map(c => [c.id, c])),
+  terms: DATA.terms,
+};
+// id БД ↔ sku — по порядку init.sql, как в backend/src/engine.js
+const idBySku = new Map(DATA.products.map((p, i) => [p.sku, i + 1]));
+const skuById = new Map(DATA.products.map((p, i) => [String(i + 1), p.sku]));
+
+const $ = id => document.getElementById(id);
+const kpEsc = v => String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+const kpFmt = n => Number(n || 0).toLocaleString('ru-RU');
+const now = () => new Date().toISOString();
+const today = () => now().slice(0, 10);
+const uuid = () => crypto.randomUUID();
+const kpDebounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
+
+// ---- состояние покупателя: клиент, корзина, кабинет КП — те же ключи, что у прототипа ----
+const CART_KEY = 'gifts_cart', CUST_KEY = 'gifts_customer', ACCESS_KEY = 'gifts.kp.access';
+const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
+// Открытый доступ к ссылке — как HttpOnly cookie сервера: живёт, пока открыта вкладка
+const sread = (key, fallback) => { try { return JSON.parse(sessionStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
+const swrite = (key, value) => { try { sessionStorage.setItem(key, value); } catch { /* режим без записи — спросят пароль заново */ } };
+let quotaWarned = false;
+const write = (key, value) => {
+  try { localStorage.setItem(key, value); return true; }
+  catch { if (!quotaWarned) { quotaWarned = true; kpToast('Браузер не сохранил данные — закончилось место. Удалите лишние КП или картинки.', true); } return false; }
+};
+let customerId = localStorage.getItem(CUST_KEY) || null;
+if (customerId && !catalog.customers.has(customerId)) customerId = null;
+let state = loadCabinet(read(CABINET_KEY, null)) ?? emptyCabinet();
+const save = () => write(CABINET_KEY, JSON.stringify(state));
+
+// ---- «API сайта» в браузере: те же функции ядра, что зовут роуты бэкенда ----
+const catalogImages = sku => {
+  const svg = DATA.images[sku];
+  const product = catalog.products.get(sku);
+  return svg ? [{ ref: `catalog:${sku}:1`, source: 'catalog', mime: 'image/svg+xml', dataUrl: svg, alt: product?.name ?? '', sku }] : [];
+};
+// «(вымышл.)» — пометка демо-данных каталога; в документе, который уходит клиенту, её нет
+const demoName = n => String(n ?? '').replace(/\s*\(вымышл\.\)/, '');
+function snapshotInput(lines) {
+  const customer = catalog.customers.get(customerId);
+  if (!customer) throw new CabinetError('invalid', 'Выберите клиента в шапке');
+  const priced = priceCart(catalog, customerId, lines.map(l => ({ sku: l.sku, qty: l.qty })), today());
+  return {
+    customer: { ...customer, name: demoName(customer.name) }, date: today(), priced, lines,
+    products: [...catalog.products.values()].map(p => ({ ...p, productId: idBySku.get(p.sku) })),
+    imagesBySku: catalogImages,
+    imprintQuote: line => line.imprint ? imprintQuoteFromCalc(IMPRINT.calculateImprintLocal({ productId: idBySku.get(line.sku), method: line.imprint.method, quantity: line.qty, colors: line.imprint.colors })) : null,
+    terms: catalog.terms,
+    validityDays: 30,
+    markupPct: null,
+  };
+}
+// В статике пароль сравнивается в браузере: на сервере здесь scrypt (proposal-routes.js).
+const pubDeps = { hash: pw => pw, verify: (stored, pw) => stored === pw, token: randomToken, accessId: uuid };
+const api = {
+  list: () => listFor(state, customerId, now()),
+  notices: () => noticesFor(state, customerId),
+  markRead: ids => { state = markNoticesRead(state, customerId, ids); save(); },
+  create(lines) {
+    const r = createDraft(state, snapshotInput(lines), now());
+    state = r.state; save();
+    return r.proposal.id;
+  },
+  editor: id => editorView(state, customerId, id, now()),
+  saveOverrides(id, patch) { state = saveOverrides(state, customerId, id, patch, now()).state; save(); },
+  saveSettings(id, patch) { state = saveSettings(state, customerId, id, patch, now()).state; save(); },
+  addAsset(id, upload) { const r = addAsset(state, customerId, id, upload, now()); state = r.state; save(); return r.image; },
+  finalize(id) { state = finalize(state, customerId, id, now()).state; save(); },
+  copy(id) { state = copyToDraft(state, customerId, id, null, now()).state; save(); },
+  publish(id, access) { const r = publish(state, customerId, id, access, { ...pubDeps, now: now() }); state = r.state; save(); return r.publication; },
+  revoke(pubId) { state = revoke(state, customerId, pubId, now()); save(); },
+  history: id => historyOf(state, customerId, id),
+  analytics: id => analyticsOf(state, customerId, id, now()),
+  version: id => { const v = api.editor(id); return state.versions[v.versionId]; },
+  cover: token => cover(state, token, now()),
+  unlock(req) { const r = unlock(state, req, { ...pubDeps, now: now() }); state = r.state; save(); return r.result; },
+  publicDocument: (token, accessId) => publicDocument(state, token, accessId, now()),
+  publicVersion: (token, accessId) => publicVersion(state, token, accessId, now()),
+  recordEvents(token, accessId, sessionId, events) { state = recordEvents(state, { token, accessId, sessionId, events }, now()); save(); },
+};
+
+// ---- файлы: Excel и Word собирает ядро, PDF — печать того же HTML; SVG иллюстраций растеризуется ----
+async function rasterize(image) {
+  const img = new Image();
+  await new Promise((resolve, reject) => { img.onload = resolve; img.onerror = () => reject(new Error('Иллюстрация не читается')); img.src = image.dataUrl; });
+  const canvas = document.createElement('canvas');
+  canvas.width = 800; canvas.height = 800;
+  canvas.getContext('2d').drawImage(img, 0, 0, 800, 800);
+  const parsed = dataUrlToBytes(canvas.toDataURL('image/png'));
+  return parsed ? { bytes: parsed.bytes, mime: 'image/png' } : null;
+}
+async function downloadFile(version, format) {
+  if (format === 'pdf') return openPrint(printHtml(resolveDocument(version.snapshot, version.overrides, version.settings.templateId, version.settings)));
+  saveBlob(await buildFile(version, format, rasterize));
+}
+function openPrint(html) {
+  const w = window.open('', '_blank');
+  if (!w) { kpToast('Браузер закрыл всплывающее окно — разрешите всплывающие окна и повторите', true); return; }
+  w.document.open(); w.document.write(html); w.document.close();
+  w.addEventListener('load', () => setTimeout(() => w.print(), 250));
+}
+
+// ---- общие мелочи ----
+let toastTimer = null;
+function kpToast(text, isError) {
+  const t = $('toast');
+  t.textContent = text;
+  t.classList.toggle('err', Boolean(isError));
+  t.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('on'), isError ? 6000 : 2600);
+}
+function ask(title, text, okLabel) {
+  return new Promise(resolve => {
+    $('askTitle').textContent = title;
+    $('askText').textContent = text;
+    $('askYes').textContent = okLabel || 'Да';
+    $('ask').showModal();
+    const done = yes => { $('ask').close(); $('askYes').onclick = $('askNo').onclick = null; resolve(yes); };
+    $('askYes').onclick = () => done(true);
+    $('askNo').onclick = () => done(false);
+    $('ask').oncancel = () => done(false);
+  });
+}
+const fail = e => kpToast(e instanceof CabinetError ? e.message : String(e?.message ?? e), true);
+const when = iso => iso ? formatDateTimeRu(iso) : '';
+const templateName = id => templateById(id).name;
+const publicUrl = token => `${location.href.split('#')[0]}#/p/${token}`;
+const accessFor = token => sread(ACCESS_KEY, {})[token] ?? null;
+const rememberAccess = (token, accessId) => swrite(ACCESS_KEY, JSON.stringify({ ...sread(ACCESS_KEY, {}), [token]: accessId }));
+const forgetAccess = token => { const m = sread(ACCESS_KEY, {}); delete m[token]; swrite(ACCESS_KEY, JSON.stringify(m)); };
+
+// документ всегда белый лист: стили ядра — один раз в<head>, разметка — в контейнер
+document.head.insertAdjacentHTML('beforeend', `<style>${KP_CSS}</style>`);
+
+// ---- шапка ----
+function syncHead({ title, subtitle, back }) {
+  $('title').textContent = title;
+  $('subtitle').textContent = subtitle || '';
+  $('back').hidden = !back;
+  $('back').href = back || '#/';
+}
+for (const c of catalog.customers.values()) $('cust').append(new Option(demoName(c.name), c.id));
+$('cust').value = customerId || '';
+
+// ---- «Мои КП» ----
+function viewList() {
+  syncHead({ title: 'Мои КП', subtitle: 'Черновики и итоговые предложения: правки, публикация ссылки для клиента, аналитика просмотров.' });
+  if (!customerId) {
+    $('view').innerHTML = `<div class="empty"><h2>Выберите клиента</h2><p class="muted">Входа в кабинет в прототипе нет — клиент выбирается в шапке. У каждого покупателя свои КП.</p></div>`;
+    return;
+  }
+  const items = api.list();
+  const notices = api.notices().filter(n => !n.read);
+  const cards = items.map(p => {
+    const acts = [`<a class="primary" href="#/proposal/${p.id}">Открыть</a>`];
+    if (p.kind === 'final') acts.push(`<button data-act="copy" data-id="${p.id}">Скопировать в черновик</button>`);
+    if (p.link) acts.push(`<button data-act="copy-link" data-id="${p.id}">Скопировать ссылку</button>`, `<button class="danger" data-act="revoke" data-id="${p.id}">Отозвать</button>`);
+    return `<article class="pcard">
+      <div>
+        <div class="pc-head"><span class="st st-${p.status}">${STATUS_LABEL[p.status]}</span><span class="pc-num">${kpEsc(p.number || 'Черновик')}</span><span class="muted small">изменено ${when(p.updatedAt)}</span></div>
+        <h3 class="pc-title">${kpEsc(p.title)}</h3>
+        <p class="pc-meta">${p.recipient ? `Кому: ${kpEsc(p.recipient)} · ` : ''}${p.items} ${pluralRu(p.items, 'позиция', 'позиции', 'позиций')} · ${kpFmt(p.qty)} шт. · шаблон «${templateName(p.templateId)}»</p>
+        ${p.views || p.cta ? `<p class="pc-meta">Просмотров: ${p.views}${p.lastViewedAt ? `, последний ${when(p.lastViewedAt)}` : ''}${p.cta ? ` · клиент нажал кнопку: ${p.cta}` : ''}</p>` : ''}
+      </div>
+      <div><span class="pc-money">${formatMoney(p.total)}</span><span class="pc-mark">${p.markupPct ? `наценка ${p.markupPct} %` : 'цены gifts.ru'}</span></div>
+      <div class="pc-acts">${acts.join('')}</div>
+    </article>`;
+  }).join('');
+  const noticeHtml = notices.length ? `<div class="notices">${notices.slice(0, 6).map(n => {
+    const p = items.find(x => x.id === n.proposalId);
+    return `<div class="notice"><p><b>${n.action === 'approve' ? 'Согласовано' : 'Запрос заказа'}</b> — ${kpEsc(n.name)}${n.comment ? `: «${kpEsc(n.comment)}»` : ''}<br><span class="muted small">${p ? kpEsc(p.number || p.title) : ''} · ${when(n.at)} · ${kpEsc(n.email)}</span></p><button class="sm" data-act="open" data-id="${p ? p.id : ''}">Открыть</button></div>`;
+  }).join('')}<button class="sm" data-act="read-all">Отметить прочитанными</button></div>` : '';
+  $('view').innerHTML = noticeHtml + `<div class="top"><div><h2>${items.length ? `${items.length} ${pluralRu(items.length, 'предложение', 'предложения', 'предложений')}` : 'Пока пусто'}</h2><p class="muted">Новое КП собирается из корзины: цены и нанесение считает движок условий.</p></div>
+    <div class="acts"><a class="primary" href="#/new">Новое из корзины</a></div></div>` +
+    (items.length ? `<div class="cards">${cards}</div>` : `<div class="empty"><h2>Первое предложение</h2><p class="muted">Соберите корзину в каталоге — или положите демо-корзину из пяти позиций с разными техниками нанесения.</p><div class="acts" style="justify-content:center"><a class="primary" href="#/new">Новое из корзины</a><a href="catalog.html">В каталог</a></div></div>`);
+}
+
+// ---- новое КП из корзины ----
+const DEMO_CART = [['P-002', 300, 'dtf', 1], ['P-001', 150, 'silk', 1], ['P-011', 200, 'silk', 2], ['P-004', 500, 'laser', 1], ['P-031', 200, null, 1]];
+const cart = () => { const c = read(CART_KEY, []); return Array.isArray(c) ? c : []; };
+let pendingLines = null; // строки корзины, из которых создаётся КП (экран «Новое из корзины»)
+const linesOfCart = items => items.map(i => ({
+  lineId: String(i.cartItemId || uuid()).slice(0, 80),
+  sku: skuById.get(String(i.product_id)) ?? String(i.product_id ?? i.sku ?? ''),
+  qty: Math.max(1, Math.round(Number(i.quantity) || 0)),
+  imprint: i.print_method_code && i.print_method_code !== 'none' ? { method: i.print_method_code, colors: parseInt(i.colors) || 1 } : null,
+}));
+function viewNew() {
+  syncHead({ title: 'Новое КП из корзины', subtitle: 'Спецификация корзины становится снимком: цены движка, нанесение по правилам калькулятора, тексты и картинки из карточек.', back: '#/' });
+  if (!customerId) { viewNoCustomer(); return; }
+  const items = cart();
+  if (!items.length) {
+    $('view').innerHTML = `<div class="empty"><h2>Корзина пуста</h2><p class="muted">Добавьте товары в каталоге или положите демо-корзину — в ней пять позиций: DTF, шелкография в один и два цвета, гравировка и позиция без нанесения.</p>
+      <div class="acts" style="justify-content:center"><button class="primary" data-act="demo-cart">Демо-корзина</button><a href="catalog.html">В каталог</a></div></div>`;
+    return;
+  }
+  let lines;
+  try { lines = linesOfCart(items); } catch (e) { fail(e); return; }
+  let input, preview;
+  // расчёт строк — ядром (previewOf): тот же, что отдаёт сервер для экрана «Корзина → КП»
+  try { input = snapshotInput(lines); preview = previewOf(makeSnapshot(input)); } catch (e) { fail(e); return; }
+  const rows = preview.rows.map(r => `<div class="kv"><span>${r.position}. ${kpEsc(r.name)} · ${kpEsc(r.qtyLabel)}${r.imprintName ? ` · ${kpEsc(r.imprintName)}` : ' · без нанесения'}</span><b>${kpEsc(r.totalLabel)}</b></div>`).join('');
+  pendingLines = lines;
+  $('view').innerHTML = `<div class="card" style="max-width:720px;margin:0 auto"><h2>Корзина → коммерческое предложение</h2>
+    <p class="muted">Цены — для клиента «${kpEsc(preview.customerName)}» на ${preview.dateLabel}: ${preview.note}. Наценку и шаблон можно изменить в конструкторе.</p>
+    <div class="rows">${rows}</div>
+    <div class="grand" style="margin-top:12px"><span>Итого в КП</span><b>${kpEsc(preview.totalLabel)}</b></div>
+    <div class="acts" style="margin-top:16px"><button class="primary" data-act="create">Создать КП</button><a href="catalog.html#/cart">Изменить корзину</a></div></div>`;
+}
+function viewNoCustomer() {
+  $('view').innerHTML = `<div class="empty"><h2>Выберите клиента</h2><p class="muted">КП принадлежит покупателю: сначала выберите клиента в шапке.</p></div>`;
+}
+
+// ---- конструктор ----
+let cur = null;      // { id, view, selected, editor }
+let tracker = null;  // счётчик публичной страницы
+let pubToken = null, pubAccess = null, ctaAction = null;
+let pubMode = 'password', pubDays = 30;
+const setSave = (text, isError) => { const el = $('saveState'); if (el) { el.textContent = text; el.classList.toggle('errtext', Boolean(isError)); } };
+
+function viewProposal(id) {
+  let view;
+  try { view = api.editor(id); } catch (e) { return viewMissing(e); }
+  cur = { id, view, selected: null, editor: null };
+  closeEditor();
+  renderWork();
+}
+function viewMissing(e) {
+  if (e instanceof CabinetError && e.code === 'not_found') {
+    syncHead({ title: 'КП не найдено', subtitle: '', back: '#/' });
+    $('view').innerHTML = `<div class="empty"><h2>Такого предложения нет</h2><p class="muted">Возможно, ссылка из другого браузера: в статике КП живут в этом браузере.</p><a class="primary" href="#/">Мои КП</a></div>`;
+  } else { fail(e); location.hash = '#/'; }
+}
+
+function moneyHtml(v) {
+  const pct = v.prices.markupPct;
+  return `<div class="money">
+    <div class="kv"><span>В ценах gifts.ru</span><b>${formatMoney(v.prices.baseTotal)}</b></div>
+    ${pct ? `<div class="kv"><span>Наценка ${pct} %</span><b>${formatMoney(v.prices.total - v.prices.baseTotal)}</b></div>` : ''}
+    <div class="grand"><span>В КП для клиента</span><b>${formatMoney(v.prices.total)}</b></div></div>`;
+}
+function renderWork() {
+  const v = cur.view;
+  const t = v.settings;
+  const editable = v.canEdit;
+  syncHead({ title: v.number || 'Черновик КП', subtitle: `${v.number ? 'Итоговое предложение' : 'Редактируемый черновик'} · от ${kpEsc(v.seller.brand)} · изменено ${when(v.updatedAt)}`, back: '#/' });
+  $('view').innerHTML = `
+  <div class="workbar"><div class="meta"><span class="st st-${v.status}" id="workStatus">${STATUS_LABEL[v.status]}</span><span class="muted small"><span id="saveState">${editable ? 'Все правки сохраняются сами' : 'Только чтение'}</span></span></div>
+    <div class="acts"><button data-act="export" data-format="pdf">PDF</button><button data-act="export" data-format="xlsx">Excel</button><button data-act="export" data-format="docx">Word</button></div></div>
+  <div class="work">
+    <div class="paper" id="paper">${v.doc.html}</div>
+    <aside class="side">
+      <section class="card"><h2>Состояние</h2>
+        ${editable
+          ? `<p class="muted">Черновик можно менять. «Зафиксировать» превращает его в итог с номером: итог не редактируется, изменения — через копию в черновик.</p>
+             <div class="acts"><button class="primary" data-act="finalize">Зафиксировать</button></div>`
+          : `<p class="muted">Итог № ${kpEsc(v.number)} от ${formatDateRu(v.createdAt.slice(0, 10))}. Текст, цены и картинки не меняются — так документ ушёл или уйдёт клиенту.</p>
+             <div class="acts"><button data-act="copy">Скопировать в черновик</button></div>`}
+      </section>
+      <section class="card"><h2>Шаблон</h2>
+        <div class="tplt">${v.templates.map(tp => `<label><input type="radio" name="template" value="${tp.id}" ${tp.id === t.templateId ? 'checked' : ''} ${editable ? '' : 'disabled'}><span><b>${tp.name}</b><span>${tp.description}</span></span></label>`).join('')}</div>
+      </section>
+      <section class="card"><h2>Оформление</h2>
+        <label class="field">Заголовок<input id="setTitle" type="text" maxlength="500" value="${kpEsc(t.title)}" ${editable ? '' : 'disabled'}></label>
+        <div class="two"><label class="field">Кому — компания<input id="setCompany" type="text" maxlength="200" placeholder="ООО «Пример»" value="${kpEsc(t.recipientCompany)}" ${editable ? '' : 'disabled'}></label>
+        <label class="field">Кому — контактное лицо<input id="setPerson" type="text" maxlength="200" placeholder="Имя Отчество" value="${kpEsc(t.recipientPerson)}" ${editable ? '' : 'disabled'}></label></div>
+        <div class="two"><label class="field">Срок действия, дней<input id="setDays" type="number" min="1" max="365" value="${t.validityDays}" ${editable ? '' : 'disabled'}></label>
+        <label class="field">Наценка, %<input id="setMarkup" type="number" min="0" max="1000" step="0.5" value="${t.markupPct ?? v.seller.defaultMarkupPct}" ${editable && v.seller.kind === 'buyer' ? '' : 'disabled'}></label></div>
+        <p class="muted small" style="margin:8px 0 0">Цены действительны до ${formatDateRu(v.prices.validUntil)}.</p>
+        <div id="money">${moneyHtml(v)}</div>
+        ${v.seller.kind === 'gifts' ? '<p class="muted small" style="margin:8px 0 0">Корпоративному клиенту предложение идёт от gifts.ru с ценами без наценки.</p>' : ''}
+      </section>
+      <section class="card" id="pubCard">${publishHtml(v)}</section>
+      <section class="card"><h2>Аналитика просмотров</h2>${analyticsHtml(api.analytics(cur.id), v)}</section>
+      <section class="card"><h2>История версий</h2>${historyHtml(api.history(cur.id))}</section>
+    </aside>
+  </div>`;
+  bindSettings();
+}
+
+function publishHtml(v) {
+  // действующая ссылка показывается и у черновика-копии: она ведёт на прежний итог
+  const p = v.publication;
+  if (p) {
+    const url = publicUrl(p.token);
+    return `<h2>Ссылка для клиента</h2>
+      <p class="muted">${p.accessMode === 'password' ? 'Вход по паролю' : 'Вход по email из списка'}${p.expiresAt ? ` · до ${formatDateRu(p.expiresAt.slice(0, 10))}` : ' · без срока'}${p.current ? '' : ' · ведёт на предыдущую итоговую версию'}</p>
+      <div class="linkrow"><input id="pubUrl" readonly value="${kpEsc(url)}" aria-label="Ссылка на КП"><button class="sm" data-act="copy-current-link">Копировать</button></div>
+      <p class="muted" style="margin:8px 0 0">В статике ссылка открывается только в этом браузере.</p>
+      <div class="acts"><a href="${kpEsc(url)}">Открыть как клиент</a><button class="danger" data-act="revoke-current">Отозвать ссылку</button></div>`;
+  }
+  if (v.kind !== 'final') return `<h2>Ссылка для клиента</h2><p class="muted">Ссылку получают на итоговое КП: сначала «Зафиксировать».</p>`;
+  return `<h2>Ссылка для клиента</h2>
+    <p class="muted">Страница без входа в кабинет: документ и кнопки «Согласовать» и «Заказать». Вы увидите просмотры и нажатия в аналитике.</p>
+    <div class="seg" role="group" aria-label="Способ входа"><button type="button" data-act="pub-mode" data-mode="password" class="${pubMode === 'password' ? 'on' : ''}">По паролю</button><button type="button" data-act="pub-mode" data-mode="email" class="${pubMode === 'email' ? 'on' : ''}">По email</button></div>
+    ${pubMode === 'password'
+      ? `<label class="field">Пароль (сообщите клиенту отдельно)<input id="pubPassword" type="text" autocomplete="new-password" placeholder="от 4 символов"></label>`
+      : `<label class="field">Адреса клиентов — через запятую<textarea id="pubEmails" rows="3" placeholder="zakup@example.ru, dir@example.ru"></textarea></label>`}
+    <label class="field">Срок действия ссылки<select id="pubDays"><option value="7">7 дней</option><option value="30">30 дней</option><option value="90">90 дней</option><option value="">Без ограничения</option></select></label>
+    <div class="acts"><button class="primary" data-act="publish">Опубликовать</button></div>`;
+}
+
+function analyticsHtml(a, v) {
+  if (v.kind !== 'final' && !a.views) return `<p class="muted">Появится после публикации ссылки.</p>`;
+  if (!a.views) return `<p class="muted">Ссылка отправлена — просмотров пока нет.</p>`;
+  const max = Math.max(1, ...a.items.map(i => i.seconds));
+  const bars = a.items.map(i => `<div class="bar"><span>${i.position}</span><i style="width:${Math.round((i.seconds / max) * 100)}%"></i><em>${formatDuration(i.seconds)}</em></div>`).join('');
+  return `<div class="rows">
+    <div class="kv"><span>Просмотры</span><b>${a.views} (${a.uniqueViewers} ${pluralRu(a.uniqueViewers, 'гость', 'гостя', 'гостей')})</b></div>
+    <div class="kv"><span>Всего смотрели</span><b>${formatDuration(a.totalSeconds)}</b></div>
+    <div class="kv"><span>Дошли до позиции</span><b>${a.maxItem ? `${a.maxItem} из ${a.positions}` : '—'}</b></div>
+    ${a.lastViewedAt ? `<p class="muted small">Последний просмотр: ${when(a.lastViewedAt)}</p>` : ''}
+    <div class="bars">${bars}</div></div>
+    ${a.cta.length ? `<div class="notices" style="margin-top:12px">${a.cta.slice(0, 3).map(c => `<div class="notice"><p><b>${c.action === 'approve' ? 'Согласовано' : 'Запрос заказа'}</b> — ${kpEsc(c.name)}${c.comment ? `: «${kpEsc(c.comment)}»` : ''}<br><span class="muted small">${c.atLabel} · ${kpEsc(c.email)}</span></p></div>`).join('')}</div>` : ''}`;
+}
+
+function historyHtml(h) {
+  if (!h.length) return '<p class="muted">—</p>';
+  const node = e => `<li class="${e.current ? 'cur' : ''}" style="padding-left:${e.depth * 16}px"><span class="st ${e.kind === 'final' ? 'st-final' : 'st-draft'}">${e.kind === 'final' ? 'Итог' : 'Черновик'}</span><span>${kpEsc(e.number || '')} ${e.number ? '' : 'без номера'}</span><span class="muted">${when(e.createdAt)}${e.changes.length ? ` · правок: ${e.changes.length}` : ''}</span></li>`;
+  return `<ul class="hist">${h.map(node).join('')}</ul>`;
+}
+
+// ---- правки в конструкторе ----
+function patch(p) {
+  if (!cur) return;
+  try {
+    setSave('Сохраняем…');
+    api.saveOverrides(cur.id, p);
+    setSave('Сохранено');
+    refreshDoc();
+  } catch (e) { setSave('Не сохранено', true); fail(e); }
+}
+const refreshDoc = kpDebounce(() => {
+  if (!cur) return;
+  try { cur.view = api.editor(cur.id); } catch { return; }
+  const v = cur.view;
+  const paper = $('paper');
+  if (paper) paper.innerHTML = v.doc.html;
+  markSelected();
+  const m = $('money');
+  if (m) m.innerHTML = moneyHtml(v);
+  const st = $('workStatus');
+  if (st) { st.className = `st st-${v.status}`; st.textContent = STATUS_LABEL[v.status]; }
+  syncEditorChrome();
+}, 60);
+// Плашка «изменено», кнопка сброса и подпись источника — следуют за сохранением, не трогая поле ввода
+function syncEditorChrome() {
+  if (!cur?.selected || !$('edlg').open) return;
+  const field = cur.view.doc.fields.find(f => f.key === cur.selected);
+  if (!field) return;
+  $('edlgBadge').hidden = !field.overridden;
+  $('edlgReset').disabled = !field.overridden;
+  syncSourceNote(field);
+}
+const markSelected = () => {
+  document.querySelectorAll('#paper [data-kp-block]').forEach(el => el.classList.toggle('kp-selected', Boolean(cur?.selected) && el.dataset.kpBlock === cur.selected));
+};
+function closeEditor() {
+  if (cur?.editor) { cur.editor.destroy(); cur.editor = null; }
+  cur && (cur.selected = null);
+  markSelected();
+  if ($('edlg').open) $('edlg').close();
+}
+const fieldLabel = f => f.key.startsWith('item.') ? `Позиция: ${f.label.toLowerCase()}` : f.label;
+const resetLabel = f => f.key === 'seller.contacts' ? 'Сбросить к контактам продавца' : f.key === 'doc.intro' ? 'Сбросить к стандартному тексту' : f.key === 'doc.terms' ? 'Сбросить к стандартным условиям' : f.key.endsWith('.description') || f.key.endsWith('.name') || f.key.endsWith('.image') ? 'Сбросить к карточке товара' : 'Сбросить';
+const skuOfField = f => (f.images ?? []).find(i => i.sku)?.sku ?? null;
+function openEditor(key) {
+  // представление — свежее: панель открывается и после сохранения (выбор картинки, сброс)
+  try { cur.view = api.editor(cur.id); } catch (e) { fail(e); return; }
+  const v = cur.view;
+  if (!v.canEdit) return;
+  const field = v.doc.fields.find(f => f.key === key);
+  if (!field) { // заголовок и получатель — настройки документа, а не текст
+    const el = $(key === 'doc.title' ? 'setTitle' : 'setPerson');
+    if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.focus({ preventScroll: true }); }
+    return;
+  }
+  cur.selected = key;
+  markSelected();
+  if (cur.editor) { cur.editor.destroy(); cur.editor = null; }
+  const body = $('edlgBody');
+  $('edlgTitle').textContent = fieldLabel(field);
+  $('edlgBadge').hidden = !field.overridden;
+  $('edlgReset').textContent = resetLabel(field);
+  $('edlgReset').disabled = !field.overridden;
+  if (field.type === 'rich') {
+    body.innerHTML = '<div id="reBox"></div>';
+    cur.editor = createRichEditor($('reBox'), { doc: field.value ?? field.source, label: field.label, onChange: doc => patch({ [key]: doc }) });
+  } else if (field.type === 'text') {
+    body.innerHTML = `<label class="field">Текст<input id="editText" type="text" maxlength="500" value="${kpEsc(field.value ?? field.source ?? '')}"></label><p class="muted small" id="editSrc"></p>`;
+    $('editText').addEventListener('input', kpDebounce(() => patch({ [key]: $('editText').value.trim() || null }), 350));
+  } else {
+    body.innerHTML = imagesHtml(field);
+  }
+  syncSourceNote(field);
+  if (!$('edlg').open) $('edlg').showModal();
+  if (field.type === 'rich') cur.editor?.focus();
+}
+function syncSourceNote(field) {
+  const el = $('editSrc');
+  if (!el) return;
+  const src = typeof field.source === 'string' ? field.source : '';
+  el.textContent = field.overridden ? `Сейчас изменено. Первоначально: ${src || 'текст из источника'}` : 'Сейчас — из источника. Измените, и здесь появится возможность сброса.';
+}
+function imagesHtml(field) {
+  const thumbs = (field.images ?? []).map(img => `<button type="button" class="thumb${field.value === img.ref ? ' on' : ''}" data-act="pick-image" data-ref="${img.ref}" aria-label="${kpEsc(img.alt || 'Картинка')}" title="${kpEsc(img.alt || 'Картинка')}"><img src="${img.dataUrl}" alt=""></button>`).join('');
+  return `<div class="thumbs">${thumbs || '<p class="muted">Вариантов нет — загрузите свою картинку.</p>'}</div>
+    <label class="upl">Загрузить свою<input type="file" accept="image/png,image/jpeg" data-act="upload-image"></label>
+    <p class="muted small" style="margin:0">PNG или JPEG до 1 МБ; большое уменьшится до 1600 px по большей стороне.</p>`;
+}
+async function uploadImage(file) {
+  const key = cur?.selected;
+  if (!key || !file) return;
+  const field = cur.view.doc.fields.find(f => f.key === key);
+  try {
+    const img = await readImageFile(file);
+    const added = api.addAsset(cur.id, { dataUrl: img.dataUrl, sku: skuOfField(field), alt: 'Загрузка покупателя' });
+    patch({ [key]: added.ref });
+    openEditor(key);
+  } catch (e) { fail(e); }
+}
+
+// ---- настройки: правки уходят ядром, документ перерисовывается, фокус в поле остаётся ----
+function bindSettings() {
+  const v = cur.view;
+  const save = (p, rerender) => { try { api.saveSettings(cur.id, p); cur.view = api.editor(cur.id); if (rerender) renderWork(); else { refreshDoc(); updateMoney(); } setSave('Сохранено'); } catch (e) { setSave('Не сохранено', true); fail(e); } };
+  // правки полей панели копятся и уходят одной пачкой: переключиться на соседнее поле (Tab) можно
+  // быстрее задержки — общая очередь не должна терять то, что набрали в предыдущем
+  const pending = new Map();
+  const flush = () => { if (!pending.size) return; const p = Object.fromEntries(pending); pending.clear(); save(p, false); };
+  const onText = kpDebounce(flush, 350);
+  for (const [id, prop] of [['setTitle', 'title'], ['setCompany', 'recipientCompany'], ['setPerson', 'recipientPerson']]) $(id)?.addEventListener('input', () => { pending.set(prop, $(id).value); onText(); });
+  $('setDays')?.addEventListener('change', () => save({ validityDays: Number($('setDays').value) }, false));
+  $('setMarkup')?.addEventListener('input', () => save({ markupPct: Number($('setMarkup').value) }, false));
+  bindPubCard();
+  document.querySelectorAll('input[name=template]').forEach(r => r.addEventListener('change', () => save({ templateId: r.value }, true)));
+}
+const updateMoney = () => { const m = $('money'); if (m && cur) m.innerHTML = moneyHtml(cur.view); };
+
+// ---- публикация ----
+function doPublish() {
+  const access = { mode: pubMode, expiresDays: pubDays };
+  if (pubMode === 'password') access.password = $('pubPassword')?.value ?? '';
+  else access.emails = ($('pubEmails')?.value ?? '').split(/[,;\n]+/);
+  try {
+    const p = api.publish(cur.id, access);
+    cur.view = api.editor(cur.id);
+    renderWork();
+    kpToast(`Ссылка готова: ${publicUrl(p.token)}`);
+  } catch (e) { fail(e); }
+}
+
+// ---- публичная страница ----
+function viewPublic(token) {
+  document.body.classList.add('is-public');
+  const cv = api.cover(token);
+  if (cv.status !== 'active') {
+    const text = { revoked: 'Отправитель отозвал это предложение. За актуальной версией обратитесь к нему.', expired: 'Срок действия ссылки истёк. Попросите отправителя продлить её.', missing: 'Ссылка не найдена. Проверьте, что скопировали её целиком.' }[cv.status];
+    $('view').innerHTML = `<div class="gate" style="margin-top:clamp(12px,14vh,120px)"><h1>Предложение недоступно</h1><p class="muted">${text}</p></div>`;
+    return;
+  }
+  const accessId = accessFor(token);
+  if (accessId) {
+    try { return showPublicDoc(token, accessId, cv); } catch { forgetAccess(token); }
+  }
+  const passwordMode = cv.accessMode === 'password';
+  $('view').innerHTML = `<div class="gate"><span class="pc-num">${kpEsc(cv.number ?? '')} · от ${formatDateRu(cv.date)}</span>
+    <h1>${kpEsc(cv.title)}</h1>
+    <p class="muted">От ${kpEsc(cv.brand)} · ${cv.positions} ${pluralRu(cv.positions, 'позиция', 'позиции', 'позиций')} с ценами и нанесением</p>
+    <form id="gateForm">
+      ${passwordMode
+        ? `<label class="field">Пароль из письма<input type="password" name="password" autocomplete="off" required></label>`
+        : `<label class="field">Ваш email — тот, что указал отправитель<input type="email" name="email" autocomplete="email" required></label>
+           <label class="consent"><input type="checkbox" name="consent" required> Согласен на обработку персональных данных</label>`}
+      <p class="errbox" id="gateErr" hidden></p>
+      <button class="primary" type="submit">Открыть предложение</button>
+    </form>
+    <p class="muted small">Демо: ссылка работает только в этом браузере${passwordMode ? ', пароль хранится открыто' : ''}.</p></div>`;
+  $('gateForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const f = e.target;
+    const req = { token, password: f.password?.value ?? '', email: f.email?.value ?? '', consent: Boolean(f.consent?.checked) };
+    const res = api.unlock(req);
+    const err = $('gateErr');
+    if (res.status === 'ok') { rememberAccess(token, res.accessId); return showPublicDoc(token, res.accessId, cv); }
+    err.hidden = false;
+    err.textContent = res.status === 'wrong'
+      ? (passwordMode ? `Неверный пароль. Осталось попыток: ${res.attemptsLeft}.` : `Этот email не в списке получателей. Осталось попыток: ${res.attemptsLeft}.`)
+      : res.status === 'locked' ? `Слишком много попыток. Попробуйте через ${Math.ceil(res.retryAfterSec / 60)} мин.` : 'Ссылка недействительна.';
+  });
+}
+
+function showPublicDoc(token, accessId, cv) {
+  const d = api.publicDocument(token, accessId);
+  pubToken = token;
+  pubAccess = accessId;
+  const sid = newSessionId();
+  tracker?.stop();
+  // beacon здесь не отличается от обычной отправки: «сеть» — это состояние браузера
+  tracker = createKpTracker({ post: (events, { beacon }) => api.recordEvents(token, accessId, sid, events) });
+  $('view').innerHTML = `<div class="pub">
+    <div class="pub-top"><p><b>${kpEsc(cv.brand ?? '')}</b> · ${kpEsc(d.title)}${d.number ? ` № ${kpEsc(d.number)}` : ''}</p><p class="muted">Открыто по ссылке${d.expiresAt ? ` · до ${formatDateRu(d.expiresAt.slice(0, 10))}` : ''}${d.viewer ? ` · вы ${kpEsc(d.viewer)}` : ''}</p></div>
+    <main class="pub-main"><div class="wrap"><div class="paper" id="doc">${d.html}</div>
+      <p class="muted" style="margin:12px auto 0;text-align:center;max-width:70ch">Демо: просмотры, прокрутка и нажатия записываются в этот браузер — откройте КП в кабинете, там появится аналитика. PDF — печать страницы: в диалоге выберите «Сохранить как PDF».</p></div></main>
+    <div class="ctabar" id="ctabar"><button class="primary" data-act="cta" data-action="approve">Согласовать</button><button data-act="cta" data-action="order">Заказать</button><span class="muted small">Скачать:</span><button class="sm" data-act="pub-export" data-format="pdf">PDF</button><button class="sm" data-act="pub-export" data-format="xlsx">Excel</button><button class="sm" data-act="pub-export" data-format="docx">Word</button></div>
+  </div>`;
+  tracker.watch($('doc'));
+}
+
+async function publicDownload(format) {
+  try {
+    const version = api.publicVersion(pubToken, pubAccess);
+    await tracker?.download(format);
+    if (format === 'pdf') return openPrint(printHtml(resolveDocument(version.snapshot, version.overrides, version.settings.templateId, version.settings)));
+    saveBlob(await buildFile(version, format, rasterize));
+  } catch (e) { fail(e); }
+}
+function saveBlob(file) {
+  const url = URL.createObjectURL(new Blob([file.bytes], { type: file.mime }));
+  const a = Object.assign(document.createElement('a'), { href: url, download: file.filename });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
+// ---- кнопки клиента: форма с контактом и согласием, уходит одним событием ----
+function openCta(action) {
+  ctaAction = action;
+  $('ctaTitle').textContent = action === 'approve' ? 'Согласовать предложение' : 'Заказать по предложению';
+  $('ctaText').textContent = action === 'approve'
+    ? 'Отправитель увидит, что вы согласовали КП, и получит ваш контакт для следующих шагов.'
+    : 'Запрос придёт отправителю как сигнал к оформлению заказа: менеджер свяжется с вами по этим данным.';
+  $('ctaErr').hidden = true;
+  $('ctaForm').reset();
+  $('cta').showModal();
+  $('ctaName').focus();
+}
+$('ctaClose').addEventListener('click', () => $('cta').close());
+$('ctaForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const err = $('ctaErr');
+  err.hidden = true;
+  if (!$('ctaConsent').checked) {
+    err.hidden = false;
+    err.textContent = 'Нужно согласие на обработку персональных данных.';
+    return;
+  }
+  $('ctaSend').disabled = true;
+  try {
+    await tracker.cta({ action: ctaAction, comment: $('ctaComment').value.trim(), name: $('ctaName').value.trim(), email: $('ctaEmail').value.trim() });
+    $('cta').close();
+    const bar = $('ctabar');
+    bar.querySelectorAll('[data-act="cta"]').forEach(b => b.remove());
+    bar.insertAdjacentHTML('afterbegin', `<div class="done"><b>${ctaAction === 'approve' ? 'Спасибо, предложение согласовано' : 'Спасибо, запрос отправлен'}</b><p>Отправитель получил уведомление и свяжется с вами.</p></div>`);
+  } catch (e2) {
+    err.hidden = false;
+    err.textContent = e2 instanceof CabinetError ? e2.message : String(e2?.message ?? e2);
+  } finally {
+    $('ctaSend').disabled = false;
+  }
+});
+
+// ---- события ----
+async function copyText(text, ok) {
+  try { await navigator.clipboard.writeText(text); kpToast(ok); }
+  catch { kpToast('Браузер не разрешил копирование — выделите ссылку в поле и скопируйте вручную', true); }
+}
+document.addEventListener('click', e => {
+  const block = e.target.closest('#paper [data-kp-block]');
+  if (block && cur?.view.canEdit) {
+    e.preventDefault();
+    openEditor(block.dataset.kpBlock);
+    return;
+  }
+  const el = e.target.closest('[data-act]');
+  if (!el) return;
+  const act = el.dataset.act;
+  const id = el.dataset.id || cur?.id;
+  const act2 = async () => {
+    switch (act) {
+      case 'create': {
+        if (!pendingLines) return viewNew();
+        try { location.hash = `#/proposal/${api.create(pendingLines)}`; } catch (err) { fail(err); }
+        break;
+      }
+      case 'demo-cart': {
+        // та же форма строк, что кладёт каталог (catalog.html, addToCart)
+        write(CART_KEY, JSON.stringify(DEMO_CART.map(([sku, qty, method, colors]) => {
+          const product_id = idBySku.get(sku);
+          return { product_id, product_name: catalog.products.get(sku).name, print_method_code: method, quantity: qty, colors, cartItemId: `${product_id}_${method ?? 'none'}_${qty}_${colors}` };
+        })));
+        viewNew();
+        break;
+      }
+      case 'copy':
+        try { api.copy(id); if (cur && cur.id === id) { cur.view = api.editor(id); renderWork(); } else render(); kpToast('Черновик-копия готова: правьте и зафиксируйте заново'); } catch (err) { fail(err); }
+        break;
+      case 'finalize':
+        if (await ask('Зафиксировать КП?', 'Черновик станет итоговым: присвоится номер, цены и правки зафиксируются. Изменения — через копию в черновик.', 'Зафиксировать')) {
+          try { api.finalize(id); cur.view = api.editor(id); renderWork(); kpToast('КП зафиксировано — можно публиковать ссылку'); } catch (err) { fail(err); }
+        }
+        break;
+      case 'revoke': {
+        const item = api.list().find(x => x.id === id);
+        if (item?.link && await ask('Отозвать ссылку?', 'Клиент больше не откроет предложение по этой ссылке. Само КП остаётся в кабинете.', 'Отозвать')) {
+          try { api.revoke(item.link.id); render(); kpToast('Ссылка отозвана'); } catch (err) { fail(err); }
+        }
+        break;
+      }
+      case 'revoke-current':
+        if (cur.view.publication && await ask('Отозвать ссылку?', 'Клиент больше не откроет предложение по этой ссылке. Само КП остаётся в кабинете.', 'Отозвать')) {
+          try { api.revoke(cur.view.publication.id); cur.view = api.editor(cur.id); renderWork(); kpToast('Ссылка отозвана'); } catch (err) { fail(err); }
+        }
+        break;
+      case 'copy-link':
+      case 'copy-current-link': {
+        const token = act === 'copy-link' ? api.list().find(x => x.id === id)?.link?.token : cur.view.publication?.token;
+        if (token) copyText(publicUrl(token), 'Ссылка скопирована');
+        break;
+      }
+      case 'export':
+        try { downloadFile(api.version(id), el.dataset.format); } catch (err) { fail(err); }
+        break;
+      case 'pub-export':
+        publicDownload(el.dataset.format);
+        break;
+      case 'publish':
+        doPublish();
+        break;
+      case 'pub-mode':
+        pubMode = el.dataset.mode;
+        $('pubCard').innerHTML = publishHtml(cur.view);
+        bindPubCard();
+        break;
+      case 'pick-image':
+        patch({ [cur.selected]: el.dataset.ref });
+        openEditor(cur.selected);
+        break;
+      case 'cta':
+        openCta(el.dataset.action);
+        break;
+      case 'read-all':
+        api.markRead('all');
+        render();
+        break;
+      case 'open':
+        location.hash = `#/proposal/${id}`;
+        break;
+    }
+  };
+  act2();
+});
+document.addEventListener('change', e => {
+  if (e.target.matches('[data-act="upload-image"]')) {
+    const f = e.target.files?.[0];
+    e.target.value = '';
+    uploadImage(f);
+  }
+});
+$('cust').addEventListener('change', e => {
+  customerId = e.target.value || null;
+  if (customerId) write(CUST_KEY, customerId); else localStorage.removeItem(CUST_KEY);
+  render();
+});
+$('edlgDone').addEventListener('click', closeEditor);
+$('edlg').addEventListener('cancel', e => { e.preventDefault(); closeEditor(); });
+$('edlgReset').addEventListener('click', () => { const key = cur.selected; patch({ [key]: null }); openEditor(key); });
+function bindPubCard() {
+  const days = $('pubDays');
+  if (!days) return;
+  days.value = pubDays === null ? '' : String(pubDays);
+  days.addEventListener('change', () => { pubDays = days.value === '' ? null : Number(days.value); });
+}
+
+// ---- маршрутизация: #/ → /proposals, #/new → создание из корзины, --------------------------
+// ---- #/proposal/<id> → /proposals/[id], #/p/<token> → /p/[token] ---------------------------
+function route() {
+  const h = location.hash || '#/';
+  let m;
+  if ((m = h.match(/^#\/proposal\/([^/?]+)$/))) return () => viewProposal(decodeURIComponent(m[1]));
+  if ((m = h.match(/^#\/p\/([^/?]+)$/))) return () => viewPublic(decodeURIComponent(m[1]));
+  if (h === '#/new') return viewNew;
+  return viewList;
+}
+function render() {
+  closeEditor();
+  tracker?.stop();
+  tracker = null;
+  pubToken = null;
+  pendingLines = null;
+  cur = null;
+  document.body.classList.remove('is-public');
+  route()();
+}
+window.addEventListener('hashchange', render);
+
+render();
+}
+</script>
+</body>
+</html>
